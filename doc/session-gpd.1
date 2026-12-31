@@ -195,6 +195,14 @@ Move the pane up or down.
 .TP
 .BR Super+Home ", " Super+End
 Move the pane left or right.
+.TP
+.BI Super+ key
+Any other key: the prefix followed by the key.
+The terminal holds one binding per key of the prefix table;
+.I @LIBDIR@/foot-super-keys.sh
+regenerates them, from inside the session, in
+.I ~/.config/session-gpd/foot.ini
+(a copy of the packaged file) or in the file given as argument.
 .SH STATUS LINE
 The status line shows the windows, then the address of this machine when
 the terminal is connected to it over SSH, the date, the time, the volume, the battery
