@@ -11,7 +11,7 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
   the terminal (the configuration is written for tmux 3.8), and a Nerd Font
   for its status line (the packaged terminal configuration names
   `MesloLGS Nerd Font Mono`);
-- OpenSSH for `tmux-ssh`;
+- OpenSSH for `tmux-ssh` and the Remote SSH menu;
 - optionally `mixer` ([mixer-gpd](https://github.com/goabonga/mixer-gpd)) or
   `amixer` (alsa-utils), for the volume in the status line;
 - optionally `iwd`, for the Wi-Fi menu;
@@ -234,7 +234,16 @@ that directory (an ACL for instance) and to start the units (polkit).
 A long press on `Super` opens the applications menu:
 
 - **Editor** opens a new window running `editor` when such a command
-  exists, else `$VISUAL`, else `$EDITOR`.
+  exists, else `$VISUAL`, else `$EDITOR`;
+- **Remote** offers **Remote SSH**.
+
+**Remote SSH** lists the hosts of `~/.ssh/config` with the user and the
+address ssh resolves for them. Choosing one runs ssh in place of the
+session, in a tmux server dedicated to the SSH connections (`tmux -L ssh`,
+one session per host): when ssh ends, or when that session is detached,
+the session comes back, and the connection stays open in the background.
+`~/.config/session-gpd/ssh.conf`, when it exists, is the configuration of
+that server.
 
 ## tmux-ssh
 
