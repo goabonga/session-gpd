@@ -1,0 +1,26 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Chris <goabonga@pm.me>
+#
+# tmux-ssh HOST [ssh args...]
+# From inside the local tmux: detach the client, run ssh directly in the terminal
+# (no nested tmux), then re-attach the same local session when ssh exits.
+# Outside tmux it is just ssh.
+[[ $# -gt 0 ]] || { echo "usage: tmux-ssh [ssh options] host [command]" >&2; exit 2; }
+[[ -n $TMUX ]] || exec ssh "$@"
+
+q() { printf "'%s'" "${1//\'/\'\\\'\'}"; }   # POSIX single-quote one word
+
+session=$(tmux display-message -p '#S')
+args=
+for a in "$@"; do args+=" $(q "$a")"; done
+
+# The command replaces the tmux client (tmux detach-client -E): it runs in the client's
+# environment, not this shell's, so pass the agent socket along. Remote hosts rarely
+# know TERM=foot: use a widely available terminfo instead (override with TMUX_SSH_TERM).
+cmd="SSH_AUTH_SOCK=$(q "${SSH_AUTH_SOCK:-}") TERM=$(q "${TMUX_SSH_TERM:-xterm-256color}") ssh$args
+rc=\$?
+if [ \$rc -eq 255 ]; then printf '\\n[tmux-ssh] ssh failed (255), Enter to go back to tmux '; read _; fi
+exec tmux new-session -A -s $(q "$session")"
+
+exec tmux detach-client -E "$cmd"

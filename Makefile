@@ -11,6 +11,7 @@ DATADIR := $(PREFIX)/share/session-gpd
 MANDIR  := $(PREFIX)/share/man
 
 BIN := bin/session-gpd
+BIN += bin/tmux-ssh
 # The helpers the session runs, installed in LIBDIR.
 LIB := lib/tmux-session
 # The configurations of foot and tmux, installed in DATADIR.
