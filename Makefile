@@ -2,6 +2,7 @@
 # Copyright (c) 2026 Chris <goabonga@pm.me>
 
 PREFIX  ?= /usr/local
+SYSCONFDIR ?= /etc
 SHELLCHECK ?= shellcheck
 BUILD   := build
 BINDIR  := $(PREFIX)/bin
@@ -13,19 +14,30 @@ BUILT := $(addprefix $(BUILD)/,$(BIN) $(MAN))
 SCRIPTS := $(BIN) $(wildcard scripts/*.sh)
 TESTS   := $(wildcard tests/*.sh)
 # What format-check reads besides the scripts.
-TEXTS   := $(MAN)
+TEXTS   := $(MAN) etc/session-gpd.conf
 # The tests run a staged installation whose prefix is the staging tree itself,
 # so that the installed files find each other there.
 TESTROOT := $(CURDIR)/$(BUILD)/test
-STAGE    := BUILD=$(BUILD)/stage PREFIX=$(TESTROOT)/usr
+STAGE    := BUILD=$(BUILD)/stage PREFIX=$(TESTROOT)/usr SYSCONFDIR=$(TESTROOT)/etc
 
 .PHONY: all help test format-check lint clean install
 
-all: $(BUILT) ## Copy the files to install into build/ (default target).
+all: $(BUILT) ## Write the installation paths into the files, in build/ (default target).
 
-$(BUILD)/%: %
+# The installed files find each other through the installation paths written
+# into them: they are rebuilt when a path changes.
+PATHS := $(SYSCONFDIR)
+$(BUILD)/paths: FORCE
+	@mkdir -p $(BUILD)
+	@echo '$(PATHS)' | cmp -s - $@ || echo '$(PATHS)' >$@
+
+FORCE:
+
+$(BUILD)/%: % $(BUILD)/paths
 	@mkdir -p $(@D)
-	cp $< $@
+	sed \
+		-e 's|@SYSCONFDIR@|$(SYSCONFDIR)|g' $< >$@
+	@if [ -x $< ]; then chmod +x $@; fi
 
 test: ## Run the tests on a staged installation.
 	@$(MAKE) --no-print-directory $(STAGE) install >/dev/null
@@ -42,6 +54,7 @@ lint: ## Analyse the scripts with shellcheck.
 install: all ## Install under PREFIX, honouring DESTDIR.
 	install -d $(DESTDIR)$(BINDIR)
 	install -m755 $(addprefix $(BUILD)/,$(BIN)) $(DESTDIR)$(BINDIR)/
+	install -Dm644 etc/session-gpd.conf $(DESTDIR)$(SYSCONFDIR)/session-gpd.conf
 	install -Dm644 $(BUILD)/$(MAN) $(DESTDIR)$(MANDIR)/man1/session-gpd.1
 
 clean: ## Remove build artifacts.
@@ -53,5 +66,6 @@ help: ## Show the targets and the build options.
 	@printf '\nOptions:\n'
 	@printf '  %-14s %s\n' \
 		'PREFIX' 'Installation prefix (default: /usr/local).' \
+		'SYSCONFDIR' 'Directory of session-gpd.conf (default: /etc).' \
 		'SHELLCHECK' 'shellcheck executable (default: shellcheck).' \
 		'DESTDIR' 'Installation staging directory.'

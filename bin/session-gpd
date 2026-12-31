@@ -6,6 +6,7 @@
 # runs foot.
 # Log: ~/.cache/session-gpd.log
 SESSION_GPD_VERSION='0.0.0'
+sysconfdir='@SYSCONFDIR@'
 
 usage() {
   cat <<USAGE
@@ -37,12 +38,69 @@ case ${1-} in
     ;;
 esac
 
+# Screen rotation, none by default: OUTPUT and TRANSFORM of the configuration
+# files, the user's after the system one.
+OUTPUT=
+TRANSFORM=
+# read_conf <file>: reads the KEY=value lines of a configuration file. Blank
+# lines and # comments are skipped; anything else is reported (in the log)
+# and ignored.
+read_conf() {
+  [ -r "$1" ] || return 0
+  n=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n + 1))
+    # Leading and trailing blanks.
+    line=${line#"${line%%[![:space:]]*}"}
+    line=${line%"${line##*[![:space:]]}"}
+    case $line in
+      '' | '#'*) continue ;;
+      *=*) ;;
+      *)
+        echo "session-gpd: $1:$n: not KEY=value, ignored" >&2
+        continue
+        ;;
+    esac
+    key=${line%%=*}
+    value=${line#*=}
+    key=${key%"${key##*[![:space:]]}"}
+    value=${value#"${value%%[![:space:]]*}"}
+    case $value in
+      \"*\") value=${value#\"} value=${value%\"} ;;
+      \'*\') value=${value#\'} value=${value%\'} ;;
+    esac
+    case $key in
+      OUTPUT)
+        case $value in
+          *[!A-Za-z0-9_.:-]*) echo "session-gpd: $1:$n: invalid OUTPUT, ignored" >&2 ;;
+          *) OUTPUT=$value ;;
+        esac
+        ;;
+      TRANSFORM)
+        case $value in
+          '' | normal | 90 | 180 | 270 | flipped | flipped-90 | flipped-180 | flipped-270) TRANSFORM=$value ;;
+          *) echo "session-gpd: $1:$n: invalid TRANSFORM, ignored" >&2 ;;
+        esac
+        ;;
+      *) echo "session-gpd: $1:$n: unknown key $key, ignored" >&2 ;;
+    esac
+  done <"$1"
+}
+
 mkdir -p "$HOME/.cache"
 # Text screen cleared and cursor hidden during the transitions.
 { printf '\033[2J\033[H\033[?25l' >/dev/tty; } 2>/dev/null
 {
   echo "== $(date) tty=$(tty) XDG_SESSION_ID=${XDG_SESSION_ID-}"
-  cage -s -- foot
+  read_conf "$sysconfdir/session-gpd.conf"
+  read_conf "$HOME/.config/session-gpd/session.conf"
+  if [ -n "$TRANSFORM" ] && [ -z "$OUTPUT" ]; then
+    echo "session-gpd: TRANSFORM is set without OUTPUT: no rotation" >&2
+  fi
+  # shellcheck disable=SC2016
+  cage -s -- sh -c '
+    if [ -n "$1" ] && [ -n "$2" ]; then wlr-randr --output "$1" --transform "$2"; fi
+    exec foot' sh "$OUTPUT" "$TRANSFORM"
 } >"$HOME/.cache/session-gpd.log" 2>&1
 status=$?
 { printf '\033[2J\033[H' >/dev/tty; } 2>/dev/null
