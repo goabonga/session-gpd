@@ -158,6 +158,17 @@ In the session, these combinations work without the prefix:
 | `Super+PageUp`, `Super+PageDown` | move the pane up or down |
 | `Super+Home`, `Super+End` | move the pane left or right |
 
+### Command prompt
+
+`Ctrl+a :` opens a command prompt in the status line. While typing, the
+first word is checked against the commands of tmux and their aliases, and
+the end of the first matching command is suggested. `Tab` completes the
+first word, and again goes through the other matches. `Up` and `Down` walk
+through the commands run before (kept in
+`~/.local/state/tmux/prompt-history`, the last 500). `Ctrl+w` erases a
+word, `Ctrl+u` the line. `Enter` runs the command, `Esc`, `Ctrl+c` or
+`Ctrl+g` leave the prompt.
+
 ### Status line
 
 The status line shows the windows, then on the right the address of this
