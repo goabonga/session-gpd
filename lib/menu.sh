@@ -4,22 +4,98 @@
 #
 # Menus of the session. Usage: menu.sh <client> <menu|action> [arg...]
 #   session: Menu key, bottom right above the status line.
+#            Network submenu: Wi-Fi through iwd over D-Bus.
 # Logout only detaches the foot client: tmux, then foot and cage exit and the
 # login shell logs out, while the tmux sessions keep running. Shut down runs in
 # place of the client (detach-client -E) so that it belongs to the active local
 # login session (polkit), not to the session that started the tmux server.
 client=$1
+self='@LIBDIR@/menu.sh'
 
 # Bottom right, like the session menu; -c so that a submenu opens on the same
 # client.
 menu() { tmux display-menu -c "$client" -x R -y S -T "#[align=centre] $1 " -- "${@:2}"; }
+submenu() { printf 'run-shell -b "%s %q %s %s"' "$self" "$client" "$1" "${2:-}"; }
+action() { printf 'run-shell -b "%s %q %s %s"' "$self" "$client" "$1" "${2:-}"; }
+# flash <message> [seconds]
+flash() {
+  tmux set -g @flash "$1" \; refresh-client -S \; \
+    run-shell -b -d "${2:-3}" "tmux set -gu @flash \\; refresh-client -S"
+}
+
+# iwd over D-Bus (the user must be allowed by iwd's bus policy: group wheel or
+# netdev).
+iwd() { busctl --system "$@" 2>/dev/null; }
+prop() { iwd get-property net.connman.iwd "$1" "$2" "$3" | sed 's/^[a-z] //; s/^"//; s/"$//'; }
+station() {
+  local p
+  for p in $(iwd --list tree net.connman.iwd | grep -E '^/net/connman/iwd/[0-9]+/[0-9]+$'); do
+    [[ -n $(prop "$p" net.connman.iwd.Station State) ]] && { echo "$p"; return; }
+  done
+}
+# Signal (dBm * 100) to an icon, four levels.
+signal_icon() {
+  if (( $1 >= -6000 )); then echo $'\U000f0928'
+  elif (( $1 >= -7000 )); then echo $'\U000f0925'
+  elif (( $1 >= -8000 )); then echo $'\U000f0922'
+  else echo $'\U000f091f'; fi
+}
 
 case $2 in
   session)
     poweroff="systemctl poweroff || { printf '\\nShut down failed, Enter to go back to tmux '; read _; exec tmux attach-session; }"
     items=()
+    items+=($'\U000f0002  Network' n "$(submenu network)")
+    items+=('')
     menu Session "${items[@]}" \
       $'\U000f0343  Logout' l detach-client \
       $'\U000f0425  Shut down' s "confirm-before -p \"Shut down? (y/n)\" { detach-client -E \"$poweroff\" }"
+    ;;
+  network)
+    st=$(station)
+    if [[ -n $st ]]; then wifi=$(prop "$st" net.connman.iwd.Station State); else wifi="no device"; fi
+    items=("$(printf '\U000f05a9  Wi-Fi  #[fg=#586e75]%s' "$wifi")" w "$(submenu wifi)")
+    menu Network "${items[@]}"
+    ;;
+  wifi)
+    st=$(station)
+    [[ -n $st ]] || { flash "No Wi-Fi device"; exit; }
+    # Networks in range, best signal first: the connected one disconnects, a
+    # known one connects, others (passphrase needed: iwctl) are disabled.
+    items=()
+    # shellcheck disable=SC2046
+    set -- $(iwd call net.connman.iwd "$st" net.connman.iwd.Station GetOrderedNetworks)
+    shift 2
+    while (( $# >= 2 )); do
+      path=${1//\"/} sig=$2; shift 2
+      name=$(prop "$path" net.connman.iwd.Network Name); name=${name//#/##}
+      icon=$(signal_icon "$sig")
+      if [[ $(prop "$path" net.connman.iwd.Network Connected) == true ]]; then
+        items+=("$icon  $name  #[fg=#859900]connected" d "$(action wifi-disconnect)")
+      elif [[ $(prop "$path" net.connman.iwd.Network KnownNetwork) != / ]]; then
+        items+=("$icon  $name" '' "$(action wifi-connect "$path")")
+      else
+        items+=("-$icon  $name" '' '')
+      fi
+    done
+    (( ${#items[@]} )) || items=($'-\U000f05aa  No network in range' '' '')
+    menu Wi-Fi "${items[@]}"
+    ;;
+  wifi-disconnect)
+    name=$(prop "$(prop "$(station)" net.connman.iwd.Station ConnectedNetwork)" net.connman.iwd.Network Name)
+    if iwd call net.connman.iwd "$(station)" net.connman.iwd.Station Disconnect; then
+      flash $'\U000f05aa'"  Disconnected from $name"
+    else
+      flash "Wi-Fi disconnect failed"
+    fi
+    ;;
+  wifi-connect)
+    name=$(prop "$3" net.connman.iwd.Network Name)
+    flash $'\U000f05a9'"  Connecting to $name..."
+    if iwd --timeout=30 call net.connman.iwd "$3" net.connman.iwd.Network Connect; then
+      flash $'\U000f05a9'"  Connected to $name"
+    else
+      flash "Connection to $name failed"
+    fi
     ;;
 esac
