@@ -140,6 +140,20 @@ source-file /usr/share/session-gpd/tmux.conf
 binds Alt+key combinations that type the accented letters and the symbols a
 US keyboard lacks.
 
+### Super key
+
+In the session, these combinations work without the prefix:
+
+| Key | Action |
+| --- | --- |
+| `Super+Shift+N` | new window |
+| `Super+Shift+Left`, `Super+Shift+Right` | previous or next window |
+| `Super+N` | split along the longest side of the pane |
+| `Super+Enter`, `Super+Shift+Enter` | split, the new pane on the right or below |
+| `Super+arrow` | select the pane in that direction |
+| `Super+PageUp`, `Super+PageDown` | move the pane up or down |
+| `Super+Home`, `Super+End` | move the pane left or right |
+
 ## Tests
 
 ```bash
