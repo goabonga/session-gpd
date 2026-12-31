@@ -7,7 +7,11 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
 - [cage](https://github.com/cage-kiosk/cage) and
   [foot](https://codeberg.org/dnkl/foot) at run time, and a POSIX shell;
 - `wlr-randr` to rotate the screen;
-- `make` to install; `make test` also needs `foot`.
+- [tmux](https://github.com/tmux/tmux) and `bash`, for the session inside
+  the terminal (the configuration is written for tmux 3.8), and a Nerd Font
+  for its status line (the packaged terminal configuration names
+  `MesloLGS Nerd Font Mono`);
+- `make` to install; `make test` also needs `foot` and `tmux`.
 
 ## Installation
 
@@ -21,8 +25,9 @@ same `PREFIX` and `SYSCONFDIR` for `make` and `make install`. `make install`
 honours `DESTDIR` and installs, under `$(PREFIX)` (default `/usr/local`):
 
 - `bin/session-gpd`, the launcher;
-- `share/session-gpd/foot.ini`, the
-  configuration of the terminal;
+- `lib/session-gpd/`, the helpers the session runs;
+- `share/session-gpd/foot.ini` and `share/session-gpd/tmux.conf`, the
+  configurations of the terminal and of tmux;
 - `share/man/man1/session-gpd.1`, the manual page;
 
 and `$(SYSCONFDIR)/session-gpd.conf` (default `/etc`), a commented
@@ -39,9 +44,10 @@ session-gpd --version
 ```
 
 `session-gpd` starts the cage compositor, which shows one program full
-screen: the foot terminal. It returns when the terminal is closed, with the
-status of cage. Switching to another virtual terminal with Ctrl+Alt+Fn stays
-possible. What cage and foot print goes to `~/.cache/session-gpd.log`.
+screen: the foot terminal, which runs tmux. It returns when the terminal is
+closed, with the status of cage. Switching to another virtual terminal with
+Ctrl+Alt+Fn stays possible. What cage and foot print goes to
+`~/.cache/session-gpd.log`.
 
 A package cannot change a login shell: to start the session after a login
 on a virtual terminal, add this to `~/.zprofile`, `~/.bash_profile` or
@@ -95,6 +101,40 @@ include=/usr/share/session-gpd/foot.ini
 font=monospace:size=12
 ```
 
+## tmux
+
+When tmux is installed, the terminal runs it: the most recent session is
+attached, else a session named `main` is created with the packaged
+`share/session-gpd/tmux.conf`. The sessions outlive the terminal, so
+logging in again comes back to them. Without tmux, the terminal runs the
+shell.
+
+The prefix is `Ctrl+a`. Windows and panes are numbered from 1, the mouse is
+enabled and copy mode uses the vi keys. After the prefix:
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+a` | send the prefix to the program |
+| `r` | reload the configuration |
+| `c` | new window, in the directory of the pane |
+| `\|`, `-` | split, the new pane on the right or below |
+| `Left`, `Right` | previous or next window |
+| `Shift+Left`, `Shift+Right` | move the window left or right |
+| `Ctrl+arrow`, `h` `j` `k` `l` | select the pane in that direction |
+| `Ctrl+Shift+arrow` | move the pane in that direction |
+
+The other keys of tmux keep their default bindings.
+
+To add options and bindings, write them in
+`~/.config/session-gpd/tmux.conf`: the packaged file reads it when it
+exists. A tmux server started outside the session (over SSH for instance)
+does not read the packaged file; to get the same configuration there, put
+this in `~/.tmux.conf`:
+
+```
+source-file /usr/share/session-gpd/tmux.conf
+```
+
 ## Tests
 
 ```bash
@@ -102,8 +142,9 @@ make test
 ```
 
 The tests install the files in a staging tree under `build/` and run them
-there with stub programs in place of cage and foot: they need no display
-and leave the home directory alone.
+there, with stub programs in place of cage and of the system tools and a
+private tmux server: they need no display, no sound card, no battery and no
+network, and leave the home directory and the running tmux server alone.
 
 ## Code quality
 
