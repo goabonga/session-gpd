@@ -244,6 +244,10 @@ one session per host): when ssh ends, or when that session is detached,
 the session comes back, and the connection stays open in the background.
 `~/.config/session-gpd/ssh.conf`, when it exists, is the configuration of
 that server.
+**Other host...** asks an address and a user in a form; its **Permanent**
+checkbox adds the host to `~/.ssh/config`. In a form, `Tab`, `Down` and
+`Up` move between the fields and the buttons, `Space` toggles a checkbox,
+`Enter` goes to the next field or presses the button, `Esc` cancels.
 
 ## tmux-ssh
 
