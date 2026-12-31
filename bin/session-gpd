@@ -6,6 +6,7 @@
 # runs foot.
 # Log: ~/.cache/session-gpd.log
 SESSION_GPD_VERSION='0.0.0'
+datadir='@DATADIR@'
 sysconfdir='@SYSCONFDIR@'
 
 usage() {
@@ -97,10 +98,15 @@ mkdir -p "$HOME/.cache"
   if [ -n "$TRANSFORM" ] && [ -z "$OUTPUT" ]; then
     echo "session-gpd: TRANSFORM is set without OUTPUT: no rotation" >&2
   fi
+  # The user's foot.ini, when there is one, replaces the packaged one.
+  foot_ini=$datadir/foot.ini
+  if [ -r "$HOME/.config/session-gpd/foot.ini" ]; then
+    foot_ini=$HOME/.config/session-gpd/foot.ini
+  fi
   # shellcheck disable=SC2016
   cage -s -- sh -c '
     if [ -n "$1" ] && [ -n "$2" ]; then wlr-randr --output "$1" --transform "$2"; fi
-    exec foot' sh "$OUTPUT" "$TRANSFORM"
+    exec foot --config="$3"' sh "$OUTPUT" "$TRANSFORM" "$foot_ini"
 } >"$HOME/.cache/session-gpd.log" 2>&1
 status=$?
 { printf '\033[2J\033[H' >/dev/tty; } 2>/dev/null
