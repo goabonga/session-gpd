@@ -10,7 +10,12 @@ LOG=$T/log
 export LOG
 tools awk tail
 stub tmux 'for a in "$@"; do printf "%s\n" "$a"; done >>"$LOG"
-echo -- >>"$LOG"'
+echo -- >>"$LOG"
+case " $* " in
+  *" display -p "*session_name*) echo main ;;
+  *" display -p "*client_pid*) echo "$CLIENT_PID" ;;
+  *" -L ssh has-session "*) case $* in *=alpha) exit 0 ;; esac; exit 1 ;;
+esac'
 # m <menu|action> [arg...]: runs menu.sh for the client client0, with a fresh
 # record.
 m() {
@@ -158,5 +163,47 @@ VISUAL=myedit m apps
 out=$(item Editor)
 check "the editor command comes first" says_re "new-window .* -n editor editor"
 check_not "and its item is enabled" disabled Editor
+
+# Remote SSH, with a stub ssh; addresses of the documentation ranges.
+stub ssh 'if [ "$1" = -G ]; then printf "user bob\nhostname 192.0.2.10\n"; exit 0; fi
+echo "$*" >>"$LOG.ssh"
+exit "${SSH_STATUS:-0}"'
+m apps
+out=$(item Remote)
+check "the applications menu opens the remote menu" says "menu.sh client0 remote"
+m remote
+out=$(item "Remote SSH")
+check "the remote menu opens the hosts" says "menu.sh client0 remote-ssh"
+m remote-ssh
+check "without a configuration no host is listed" disabled "No host in ~/.ssh/config"
+mkdir -p "$HOME/.ssh"
+printf 'Host alpha beta\n    HostName 192.0.2.10\nHost *.example !gamma\n    User bob\nhost alpha\n' >"$HOME/.ssh/config"
+m remote-ssh
+out=$(item alpha)
+check "a host is listed with what ssh resolves" says "bob@192.0.2.10"
+check "a host with a session is marked open" says "]open"
+check "choosing it connects" says "menu.sh client0 ssh-connect alpha"
+check_eq "a host is listed once" 1 "$(grep -c '  alpha  ' "$LOG")"
+out=$(item beta)
+check_not "a host without a session is not marked" says "]open"
+check_not "patterns are left out" has "$LOG" example
+m ssh-connect alpha
+check "connecting replaces the client" grep -qx -- -E "$LOG"
+check "with ssh in the session of the host" has "$LOG" "tmux -L ssh new-session -A -D -s 'alpha' "
+check "then the session it came from" has "$LOG" "exec tmux new-session -A -s 'main'"
+check_not "no agent socket is passed when none is known" has "$LOG" SSH_AUTH_SOCK
+SSH_AUTH_SOCK=/run/agent m ssh-connect alpha
+check "the agent socket is passed" has "$LOG" "-e SSH_AUTH_SOCK='/run/agent' "
+mkdir -p "$HOME/.config/session-gpd"
+: >"$HOME/.config/session-gpd/ssh.conf"
+m ssh-connect alpha
+check "the user's ssh.conf configures the server" \
+  has "$LOG" "tmux -L ssh -f '$HOME/.config/session-gpd/ssh.conf' new-session"
+rm "$T/stubs/ssh"
+m remote
+check "without ssh the item is disabled" disabled "Remote SSH"
+stub ssh 'if [ "$1" = -G ]; then printf "user bob\nhostname 192.0.2.10\n"; exit 0; fi
+echo "$*" >>"$LOG.ssh"
+exit "${SSH_STATUS:-0}"'
 
 finish
