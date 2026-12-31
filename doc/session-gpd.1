@@ -170,7 +170,7 @@ Move the pane up or down.
 Move the pane left or right.
 .SH STATUS LINE
 The status line shows the windows, then the address of this machine when
-the terminal is connected to it over SSH, the date, the time, the volume
+the terminal is connected to it over SSH, the date, the time, the volume, the battery
 and the host name.
 The volume is read with
 .BR amixer (1)
@@ -182,6 +182,7 @@ control, with
 .BR mixer (1)
 when it is installed.
 It is absent without a mixer program.
+The battery is absent on a machine without one.
 .SH TMUX-SSH
 Inside tmux,
 .B tmux-ssh
