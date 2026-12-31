@@ -8,20 +8,32 @@
 #            VPN: one openvpn-client@<name> unit per
 #            /etc/openvpn/client/<name>.conf (the directory must be listable
 #            by the user, through an ACL for instance).
+#            Bluetooth (package bluetooth-gpd, needs at least 60x12) and
+#            Mixer (package mixer-gpd) open in a popup.
 # Logout only detaches the foot client: tmux, then foot and cage exit and the
 # login shell logs out, while the tmux sessions keep running. Shut down runs in
 # place of the client (detach-client -E) so that it belongs to the active local
 # login session (polkit), not to the session that started the tmux server.
+# An item whose program is not installed is shown disabled.
 client=$1
 self='@LIBDIR@/menu.sh'
 # OPENVPN_CLIENT_DIR is /etc/openvpn/client, for tests.
 vpn_dir=${OPENVPN_CLIENT_DIR:-/etc/openvpn/client}
 
+have() { command -v "$1" >/dev/null 2>&1; }
+# off <program>: "-" (a disabled menu item) when the program is not installed.
+off() { have "$1" || printf -- -; }
 # Bottom right, like the session menu; -c so that a submenu opens on the same
 # client.
 menu() { tmux display-menu -c "$client" -x R -y S -T "#[align=centre] $1 " -- "${@:2}"; }
 submenu() { printf 'run-shell -b "%s %q %s %s"' "$self" "$client" "$1" "${2:-}"; }
 action() { printf 'run-shell -b "%s %q %s %s"' "$self" "$client" "$1" "${2:-}"; }
+# popup_program <program> <width> <height> <title>: opens the program in a
+# popup.
+popup_program() {
+  printf 'display-popup -E -w %d -h %d -T "#[align=centre] %s " %q' \
+    "$2" "$3" "$4" "$(command -v "$1")"
+}
 # flash <message> [seconds]
 flash() {
   tmux set -g @flash "$1" \; refresh-client -S \; \
@@ -63,6 +75,8 @@ case $2 in
     poweroff="systemctl poweroff || { printf '\\nShut down failed, Enter to go back to tmux '; read _; exec tmux attach-session; }"
     items=()
     items+=($'\U000f0002  Network' n "$(submenu network)")
+    items+=("$(off bluetooth)"$'\U000f00af  Bluetooth' b "$(popup_program bluetooth 72 20 Bluetooth)")
+    items+=("$(off mixer)"$'\U000f057e  Mixer' m "$(popup_program mixer 80 22 Mixer)")
     items+=('')
     menu Session "${items[@]}" \
       $'\U000f0343  Logout' l detach-client \
