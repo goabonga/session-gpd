@@ -143,6 +143,28 @@ Select the pane in that direction.
 .TP
 .B Ctrl+Shift+arrow
 Move the pane in that direction.
+.TP
+.B :
+Open the command prompt in the status line.
+The first word is checked against the commands of tmux and the end of the
+first matching one is suggested.
+.B Tab
+completes the first word and goes through the matches,
+.B Up
+and
+.B Down
+walk through the history,
+.B Ctrl+w
+erases a word,
+.B Ctrl+u
+the line,
+.B Enter
+runs the command,
+.BR Esc ,
+.B Ctrl+c
+or
+.B Ctrl+g
+leave the prompt.
 .PP
 The other keys of tmux keep their default bindings.
 .PP
@@ -223,6 +245,9 @@ Options and bindings of the user, read after it.
 .TP
 .I @DATADIR@/examples/tmux.conf
 Example user file: Alt+key bindings typing accents and symbols.
+.TP
+.I ~/.local/state/tmux/prompt-history
+History of the command prompt.
 .TP
 .I ~/.cache/session-gpd.log
 Log of the last session.
