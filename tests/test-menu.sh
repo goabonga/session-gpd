@@ -129,4 +129,18 @@ check "and reported up" has "$LOG" "VPN lab up"
 SYSTEMCTL_STATUS=1 m vpn-toggle lab
 check "a failed start is reported" has "$LOG" "VPN lab: start failed"
 
+# Bluetooth and Mixer: popups, disabled without their program.
+m session
+check "without bluetooth its item is disabled" disabled Bluetooth
+check "without mixer its item is disabled" disabled Mixer
+stub bluetooth 'exit 0'
+stub mixer 'exit 0'
+m session
+check_not "with bluetooth its item is enabled" disabled Bluetooth
+out=$(item Bluetooth)
+check "it opens the program in a popup" says "display-popup -E -w 72 -h 20"
+check "found on the PATH" says "$T/stubs/bluetooth"
+out=$(item Mixer)
+check "the mixer too" says_re "display-popup -E -w 80 -h 22 .*$T/stubs/mixer"
+
 finish
