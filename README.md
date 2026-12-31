@@ -163,6 +163,7 @@ In the session, these combinations work without the prefix:
 | `Super+PageUp`, `Super+PageDown` | move the pane up or down |
 | `Super+Home`, `Super+End` | move the pane left or right |
 | `Menu` | session menu |
+| `Super` held alone | applications menu (needs keyd, see below) |
 
 Every other `Super+key` is the prefix followed by the key: `Super+c` is
 `Ctrl+a c`, `Super+Shift+d` is `Ctrl+a D`. The terminal holds one binding
@@ -227,6 +228,11 @@ iwd (group `wheel` or `netdev`).
 `/etc/openvpn/client/<name>.conf`, and starts or stops the unit
 `openvpn-client@<name>` of the chosen one. The user must be able to list
 that directory (an ACL for instance) and to start the units (polkit).
+
+A long press on `Super` opens the applications menu:
+
+- **Editor** opens a new window running `editor` when such a command
+  exists, else `$VISUAL`, else `$EDITOR`.
 
 ## tmux-ssh
 
