@@ -90,4 +90,39 @@ check "without a level from mixer, amixer is used" says " 50% "
 out=$("$libdir/status-right.sh" "$here" foot main 0)
 check "the volume follows the time" says_re " [0-2][0-9]:[0-5][0-9] .* 41% "
 
+# Battery, on fake power supplies.
+supply=$T/power_supply
+POWER_SUPPLY=$supply
+export POWER_SUPPLY
+mkdir -p "$supply/AC" "$supply/BAT0"
+echo Mains >"$supply/AC/type"
+echo 0 >"$supply/AC/online"
+out=$("$libdir/battery.sh")
+check "without a battery only the arrow to the host is printed" \
+  says_re "^#\[fg=#859900,bg=#b58900\][^ ]*$"
+echo Battery >"$supply/BAT0/type"
+echo 55 >"$supply/BAT0/capacity"
+echo Discharging >"$supply/BAT0/status"
+charging=$(printf '\363\260\202\204')
+out=$("$libdir/battery.sh")
+check "the level is shown" says " 55% "
+check_not "a battery in use is not shown charging" says "$charging"
+check_not "a level of 55 does not blink" says ",blink"
+echo 12 >"$supply/BAT0/capacity"
+out=$("$libdir/battery.sh")
+check "below 20 on battery the alert blinks" says_re ",blink\] [^ ]+ 12% "
+echo Charging >"$supply/BAT0/status"
+out=$("$libdir/battery.sh")
+check "a charging battery is shown charging" says "$charging"
+check_not "and does not blink" says ",blink"
+echo Discharging >"$supply/BAT0/status"
+echo 1 >"$supply/AC/online"
+out=$("$libdir/battery.sh")
+check "a power supply online counts as charging" says "$charging"
+out=$("$libdir/battery.sh" '#073642')
+check "after the volume a thin separator is used" says_re "^#\[fg=#586e75,bg=#073642\]"
+
+out=$("$libdir/status-right.sh" "$here" foot main 0)
+check "the battery closes the segments" says_re " 12% #\[fg=#859900,bg=#073642,noblink\][^ ]*$"
+
 finish
