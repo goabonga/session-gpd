@@ -107,6 +107,7 @@ case "$1 $2" in
   "is-active openvpn-client@office.service") echo active ;;
   "is-active "*) echo inactive; exit 3 ;;
   "start "* | "stop "*) exit "${SYSTEMCTL_STATUS:-0}" ;;
+  "--user is-active") echo "${REMOTE_I3:-inactive}" ;;
 esac'
 OPENVPN_CLIENT_DIR=$T/vpn
 export OPENVPN_CLIENT_DIR
@@ -246,5 +247,75 @@ check "choosing it attaches it in place of the client" \
 out=$(item beta)
 check "an attached session is marked" says "]attached"
 check_not "a name that is not plain is left out" has "$LOG" "bad;name"
+
+# Remote VNC, with stub remote-i3 and systemd-run programs.
+tools tty
+stub systemd-run 'echo "$*" >>"$LOG.systemd-run"; exit "${VIEWER_STATUS:-0}"'
+m remote
+check "without remote-i3 the item is disabled" disabled "Remote VNC"
+m remote-i3-run 192.0.2.20 5901 :1
+check "and running it says what is missing" has "$LOG" "remote-i3 is not installed"
+stub remote-i3 'exit 0'
+m remote
+out=$(item "Remote VNC")
+check "with remote-i3 the item opens the machines" says "menu.sh client0 remote-vnc"
+REMOTE_I3=active m remote
+out=$(item "Stop remote VNC")
+check "while the viewer runs the item stops it" says "menu.sh client0 remote-i3-stop"
+m remote-i3-stop
+check "stopping stops the user unit" has "$LOG.systemctl" "--user stop remote-i3.service"
+m remote-vnc
+check "without a saved machine the menu says so" disabled "No machine in"
+out=$(item "Other machine")
+check "another machine opens a form" says_re "display-popup -E .*menu.sh client0 remote-i3-form"
+mkdir -p "$HOME/.config/remote-vnc"
+printf 'REMOTE=bob@192.0.2.20\nREMOTE_DISPLAY=:2\n' >"$HOME/.config/remote-vnc/desk.conf"
+m remote-vnc
+out=$(item desk)
+check "a saved machine shows its host and display" says "bob@192.0.2.20 :2"
+check "and starts from a popup" says_re "display-popup -E .*menu.sh client0 remote-vnc-saved desk"
+m remote-vnc-saved nope
+check "an unknown machine is reported" has "$LOG" "Remote VNC: no machine nope"
+
+m remote-i3-start 'bad host' 5901 :1
+check "an invalid host is refused" has "$LOG" "Remote VNC: invalid host bad host"
+m remote-i3-start 192.0.2.20 70000 :1
+check "an invalid port is refused" has "$LOG" "Remote VNC: invalid port 70000"
+m remote-i3-start 192.0.2.20 5901 1
+check "an invalid display is refused" has "$LOG" "Remote VNC: display must look like :1"
+check_not "nothing is remembered from refused values" test -e "$HOME/.cache/remote-i3.form"
+rm -f "$LOG.ssh"
+m remote-i3-start bob@192.0.2.20 5902 :2 1
+check "the SSH access is checked first" has "$LOG.ssh" "-o BatchMode=yes -o ConnectTimeout=10 bob@192.0.2.20 true"
+check "then the viewer is started in the background" \
+  sh -c "tr '\n' ' ' <'$LOG' | grep -qF 'run-shell -b $libdir/menu.sh client0 remote-i3-run bob@192.0.2.20 5902 :2'"
+check_eq "the values are remembered for the next form" "bob@192.0.2.20 5902 :2 " \
+  "$(tr '\n' ' ' <"$HOME/.cache/remote-i3.form")"
+check "a permanent machine is saved under its address" \
+  has "$HOME/.config/remote-vnc/192.0.2.20.conf" "REMOTE=bob@192.0.2.20"
+SSH_STATUS=255 m remote-i3-start bob@192.0.2.20 5902 :2
+check "a failed SSH access is reported" has "$LOG" "Remote VNC: SSH to bob@192.0.2.20 failed"
+check_not "and the viewer is not started" has "$LOG" remote-i3-run
+m remote-vnc-saved desk
+check "a saved machine starts with its values" \
+  sh -c "tr '\n' ' ' <'$LOG' | grep -qF 'remote-i3-run bob@192.0.2.20 5901 :2'"
+
+# The viewer takes its display from the client, not from the tmux server.
+env -i sleep 60 &
+plain=$!
+env -i WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1000 sleep 60 &
+wayland=$!
+trap 'kill $plain $wayland 2>/dev/null; rm -rf "$T"' EXIT
+tools sleep
+sleep 0.2
+CLIENT_PID=$plain m remote-i3-run 192.0.2.20 5901 :1
+check "outside the session the viewer is refused" has "$LOG" "Remote VNC: run it from the session"
+CLIENT_PID=$wayland m remote-i3-run 192.0.2.20 5901 :1
+check "the viewer runs as a user unit" has "$LOG.systemd-run" "--user --unit=remote-i3 "
+check "with the display of the client" has "$LOG.systemd-run" "-E WAYLAND_DISPLAY=wayland-1 "
+check "with the values given" has "$LOG.systemd-run" "-E REMOTE=192.0.2.20 -E REMOTE_PORT=5901 -E REMOTE_DISPLAY=:1 $T/stubs/remote-i3"
+check "its end is reported" has "$LOG" "Remote VNC closed"
+VIEWER_STATUS=1 CLIENT_PID=$wayland m remote-i3-run 192.0.2.20 5901 :1
+check "its failure is reported" has "$LOG" "Remote VNC failed"
 
 finish
