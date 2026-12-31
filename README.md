@@ -15,6 +15,7 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
 - optionally `mixer` ([mixer-gpd](https://github.com/goabonga/mixer-gpd)) or
   `amixer` (alsa-utils), for the volume in the status line;
 - optionally `iwd`, for the Wi-Fi menu;
+- optionally `openvpn`, for the VPN menu;
 - `make` to install; `make test` also needs `foot` and `tmux`.
 
 ## Installation
@@ -204,7 +205,7 @@ alert below 20 %; it is absent on a machine without a battery.
 
 The `Menu` key opens the session menu:
 
-- **Network** opens the Wi-Fi menu;
+- **Network** opens the Wi-Fi and VPN menus;
 - **Logout** closes the terminal, which ends the session and logs out; the
   tmux sessions keep running;
 - **Shut down** powers the machine off, after a confirmation.
@@ -214,6 +215,11 @@ choosing the connected one disconnects from it, choosing a network already
 used connects to it. A network never used is listed but cannot be chosen:
 give its passphrase once with `iwctl`. The user must be allowed to talk to
 iwd (group `wheel` or `netdev`).
+
+**VPN** lists the OpenVPN clients, one per
+`/etc/openvpn/client/<name>.conf`, and starts or stops the unit
+`openvpn-client@<name>` of the chosen one. The user must be able to list
+that directory (an ACL for instance) and to start the units (polkit).
 
 ## tmux-ssh
 
