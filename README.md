@@ -11,6 +11,7 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
   the terminal (the configuration is written for tmux 3.8), and a Nerd Font
   for its status line (the packaged terminal configuration names
   `MesloLGS Nerd Font Mono`);
+- OpenSSH for `tmux-ssh`;
 - `make` to install; `make test` also needs `foot` and `tmux`.
 
 ## Installation
@@ -25,6 +26,7 @@ same `PREFIX` and `SYSCONFDIR` for `make` and `make install`. `make install`
 honours `DESTDIR` and installs, under `$(PREFIX)` (default `/usr/local`):
 
 - `bin/session-gpd`, the launcher;
+- `bin/tmux-ssh`;
 - `lib/session-gpd/`, the helpers the session runs;
 - `share/session-gpd/foot.ini` and `share/session-gpd/tmux.conf`, the
   configurations of the terminal and of tmux;
@@ -153,6 +155,18 @@ In the session, these combinations work without the prefix:
 | `Super+arrow` | select the pane in that direction |
 | `Super+PageUp`, `Super+PageDown` | move the pane up or down |
 | `Super+Home`, `Super+End` | move the pane left or right |
+
+## tmux-ssh
+
+```bash
+tmux-ssh [ssh options] host [command]
+```
+
+Inside tmux, `tmux-ssh` runs ssh in place of the tmux client instead of
+inside a pane, so that a tmux running on the remote host is not nested in
+the local one; when ssh ends, the local session is attached again. Outside
+tmux it is plain ssh. The remote side gets `TERM=xterm-256color`, or the
+value of `TMUX_SSH_TERM`.
 
 ## Tests
 
