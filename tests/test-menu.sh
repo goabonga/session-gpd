@@ -9,6 +9,7 @@
 LOG=$T/log
 export LOG
 tools awk tail
+tools tr head
 stub tmux 'for a in "$@"; do printf "%s\n" "$a"; done >>"$LOG"
 echo -- >>"$LOG"
 case " $* " in
@@ -205,5 +206,26 @@ check "without ssh the item is disabled" disabled "Remote SSH"
 stub ssh 'if [ "$1" = -G ]; then printf "user bob\nhostname 192.0.2.10\n"; exit 0; fi
 echo "$*" >>"$LOG.ssh"
 exit "${SSH_STATUS:-0}"'
+
+# Another host: the values of the form (address, user, permanent).
+m remote-ssh
+out=$(item "Other host")
+check "another host opens a form in a popup" says_re "display-popup -E .*menu.sh client0 remote-ssh-form"
+m remote-ssh-connect 'bad host' bob 0
+check "an invalid address is refused" has "$LOG" "Remote SSH: invalid address bad host"
+check_not "and nothing is connected" grep -qx -- -E "$LOG"
+m remote-ssh-connect 192.0.2.7 'bob;x' 0
+check "an invalid user is refused" has "$LOG" "Remote SSH: invalid user bob;x"
+m remote-ssh-connect 192.0.2.7 bob 0
+check "a valid host is connected as user@address" has "$LOG" " sh 'bob@192.0.2.7'"
+check_not "and not saved" has "$HOME/.ssh/config" 192.0.2.7
+m remote-ssh-connect 192.0.2.7 bob 1
+check "a permanent host is added to the configuration" \
+  sh -c "tail -n 4 '$HOME/.ssh/config' | tr '\n' '|' | grep -qF '|Host 192.0.2.7|    HostName 192.0.2.7|    User bob|'"
+check "after a blank line" sh -c "tail -n 4 '$HOME/.ssh/config' | head -n 1 | grep -qx ''"
+check "and connected by its name" has "$LOG" " sh '192.0.2.7'"
+m remote-ssh-connect 192.0.2.7 bob 1
+check "a host already there is not added again" has "$LOG" "192.0.2.7 already in ~/.ssh/config"
+check_eq "the configuration keeps one entry" 1 "$(grep -c '^Host 192.0.2.7$' "$HOME/.ssh/config")"
 
 finish
