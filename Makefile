@@ -26,6 +26,7 @@ DATA := share/foot.ini
 DATA += share/tmux.conf
 # The files a user copies and adapts, installed in DATADIR/examples.
 EXAMPLES := examples/tmux.conf
+EXAMPLES += examples/keyd.conf
 MAN := doc/session-gpd.1
 BUILT := $(addprefix $(BUILD)/,$(BIN) $(LIB) $(DATA) $(MAN))
 SCRIPTS := $(BIN) $(LIB) $(wildcard scripts/*.sh)
