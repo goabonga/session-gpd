@@ -6,6 +6,7 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
 
 - [cage](https://github.com/cage-kiosk/cage) and
   [foot](https://codeberg.org/dnkl/foot) at run time, and a POSIX shell;
+- `wlr-randr` to rotate the screen;
 - `make` to install; `make test` needs nothing more than a shell and the
   usual text tools.
 
@@ -16,11 +17,15 @@ make PREFIX=/usr
 sudo make install PREFIX=/usr
 ```
 
-`make` copies the files to install into `build/`. `make install` honours
-`DESTDIR` and installs, under `$(PREFIX)` (default `/usr/local`):
+`make` writes the installation paths into the files, in `build/`: use the
+same `PREFIX` and `SYSCONFDIR` for `make` and `make install`. `make install`
+honours `DESTDIR` and installs, under `$(PREFIX)` (default `/usr/local`):
 
 - `bin/session-gpd`, the launcher;
-- `share/man/man1/session-gpd.1`, the manual page.
+- `share/man/man1/session-gpd.1`, the manual page;
+
+and `$(SYSCONFDIR)/session-gpd.conf` (default `/etc`), a commented
+configuration that changes nothing.
 
 `make help` lists the targets and the options.
 
@@ -53,6 +58,28 @@ if [ -z "$WAYLAND_DISPLAY" ]; then
   esac
 fi
 ```
+
+## Screen rotation
+
+The screen is rotated when the session starts if an output and a transform
+are configured, in `/etc/session-gpd.conf` or, taking precedence key by key,
+in `~/.config/session-gpd/session.conf`:
+
+```
+OUTPUT=DSI-1
+TRANSFORM=270
+```
+
+These are the values for the GPD Pocket, whose panel is a portrait one.
+`OUTPUT` is the name of the output as `wlr-randr` lists it inside the
+session; `TRANSFORM` is `normal`, `90`, `180`, `270`, `flipped`,
+`flipped-90`, `flipped-180` or `flipped-270`. Nothing is rotated while one
+of them is unset, which is the default; an empty value in the user file
+clears the one of the system file.
+
+The files hold `KEY=value` lines; blank lines and lines starting with `#`
+are skipped, the value may be quoted. An unknown key or an invalid value is
+reported in the log and ignored.
 
 ## Tests
 
