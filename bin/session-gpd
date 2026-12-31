@@ -5,7 +5,7 @@
 # Full-screen terminal session: cage (kiosk compositor, -s: Ctrl+Alt+Fn allowed)
 # runs foot, which runs tmux.
 # Log: ~/.cache/session-gpd.log
-SESSION_GPD_VERSION='0.0.0'
+SESSION_GPD_VERSION='0.1.0'
 libdir='@LIBDIR@'
 datadir='@DATADIR@'
 sysconfdir='@SYSCONFDIR@'

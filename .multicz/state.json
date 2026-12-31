@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "git_head": "408ad230aa50a078ff022280bf6ab2e1c646f6e5",
+  "git_head_short": "408ad23",
+  "timestamp": "2026-12-31T12:18:16Z",
+  "components": {
+    "session-gpd": {
+      "version": "0.1.0",
+      "tag": "v0.1.0",
+      "tag_sha": null
+    }
+  }
+}
