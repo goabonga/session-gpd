@@ -157,6 +157,7 @@ In the session, these combinations work without the prefix:
 | `Super+arrow` | select the pane in that direction |
 | `Super+PageUp`, `Super+PageDown` | move the pane up or down |
 | `Super+Home`, `Super+End` | move the pane left or right |
+| `Menu` | session menu |
 
 Every other `Super+key` is the prefix followed by the key: `Super+c` is
 `Ctrl+a c`, `Super+Shift+d` is `Ctrl+a D`. The terminal holds one binding
@@ -197,6 +198,14 @@ GPD Pocket sound card it is the one of the `DAC1` control, read with `mixer`
 when it is installed. It is absent without a mixer program.
 The battery shows its level, whether the charger is plugged in, and an
 alert below 20 %; it is absent on a machine without a battery.
+
+## Menus
+
+The `Menu` key opens the session menu:
+
+- **Logout** closes the terminal, which ends the session and logs out; the
+  tmux sessions keep running;
+- **Shut down** powers the machine off, after a confirmation.
 
 ## tmux-ssh
 
