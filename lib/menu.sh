@@ -5,12 +5,17 @@
 # Menus of the session. Usage: menu.sh <client> <menu|action> [arg...]
 #   session: Menu key, bottom right above the status line.
 #            Network submenu: Wi-Fi through iwd over D-Bus.
+#            VPN: one openvpn-client@<name> unit per
+#            /etc/openvpn/client/<name>.conf (the directory must be listable
+#            by the user, through an ACL for instance).
 # Logout only detaches the foot client: tmux, then foot and cage exit and the
 # login shell logs out, while the tmux sessions keep running. Shut down runs in
 # place of the client (detach-client -E) so that it belongs to the active local
 # login session (polkit), not to the session that started the tmux server.
 client=$1
 self='@LIBDIR@/menu.sh'
+# OPENVPN_CLIENT_DIR is /etc/openvpn/client, for tests.
+vpn_dir=${OPENVPN_CLIENT_DIR:-/etc/openvpn/client}
 
 # Bottom right, like the session menu; -c so that a submenu opens on the same
 # client.
@@ -41,6 +46,18 @@ signal_icon() {
   else echo $'\U000f091f'; fi
 }
 
+# VPN names from the config files; only plain names, as they go into tmux
+# commands.
+vpns() {
+  local f n
+  for f in "$vpn_dir"/*.conf; do
+    [[ -e $f ]] || continue
+    n=${f##*/}; n=${n%.conf}
+    [[ $n =~ ^[A-Za-z0-9_.-]+$ ]] && echo "$n"
+  done
+}
+vpn_state() { systemctl is-active "openvpn-client@$1.service"; }
+
 case $2 in
   session)
     poweroff="systemctl poweroff || { printf '\\nShut down failed, Enter to go back to tmux '; read _; exec tmux attach-session; }"
@@ -55,6 +72,11 @@ case $2 in
     st=$(station)
     if [[ -n $st ]]; then wifi=$(prop "$st" net.connman.iwd.Station State); else wifi="no device"; fi
     items=("$(printf '\U000f05a9  Wi-Fi  #[fg=#586e75]%s' "$wifi")" w "$(submenu wifi)")
+    # Names of the VPNs up, else "down".
+    up=()
+    for n in $(vpns); do [[ $(vpn_state "$n") == active ]] && up+=("$n"); done
+    vpn_label=${up[*]:-down}
+    items+=("$(printf '\U000f0582  VPN    #[fg=#586e75]%s' "$vpn_label")" v "$(submenu vpn)")
     menu Network "${items[@]}"
     ;;
   wifi)
@@ -97,5 +119,37 @@ case $2 in
     else
       flash "Connection to $name failed"
     fi
+    ;;
+  vpn)
+    # One item per VPN, up/down toggle.
+    items=()
+    i=0
+    for n in $(vpns); do
+      i=$(( i + 1 ))
+      case $(vpn_state "$n") in
+        active)     label=$'\U000f033e'"  $n  #[fg=#859900]up" ;;
+        activating) label=$'\U000f033f'"  $n  #[fg=#b58900]connecting" ;;
+        *)          label=$'\U000f033f'"  $n  #[fg=#586e75]down" ;;
+      esac
+      k=; (( i < 10 )) && k=$i   # 1..9 as shortcuts
+      items+=("$label" "$k" "$(action vpn-toggle "$n")")
+    done
+    if [[ ! -r $vpn_dir || ! -x $vpn_dir ]]; then
+      items=("-Cannot list $vpn_dir" '' '')
+    elif (( ! ${#items[@]} )); then
+      items=("-No VPN in $vpn_dir" '' '')
+    fi
+    menu VPN "${items[@]}"
+    ;;
+  vpn-toggle)
+    n=$3 unit=openvpn-client@$3.service
+    case $(vpn_state "$n") in
+      active|activating)
+        if systemctl stop "$unit"; then flash $'\U000f033f'"  VPN $n down"; else flash "VPN $n: stop failed"; fi ;;
+      *)
+        flash $'\U000f0582'"  VPN $n connecting..."
+        if systemctl start "$unit"; then flash $'\U000f033e'"  VPN $n up"
+        else flash "VPN $n: start failed (journalctl -u $unit)"; fi ;;
+    esac
     ;;
 esac
