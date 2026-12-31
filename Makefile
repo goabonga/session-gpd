@@ -16,12 +16,14 @@ LIB := lib/tmux-session
 # The configurations of foot and tmux, installed in DATADIR.
 DATA := share/foot.ini
 DATA += share/tmux.conf
+# The files a user copies and adapts, installed in DATADIR/examples.
+EXAMPLES := examples/tmux.conf
 MAN := doc/session-gpd.1
 BUILT := $(addprefix $(BUILD)/,$(BIN) $(LIB) $(DATA) $(MAN))
 SCRIPTS := $(BIN) $(LIB) $(wildcard scripts/*.sh)
 TESTS   := $(wildcard tests/*.sh)
 # What format-check reads besides the scripts.
-TEXTS   := $(MAN) etc/session-gpd.conf $(DATA)
+TEXTS   := $(MAN) etc/session-gpd.conf $(DATA) $(EXAMPLES)
 # The tests run a staged installation whose prefix is the staging tree itself,
 # so that the installed files find each other there.
 TESTROOT := $(CURDIR)/$(BUILD)/test
@@ -65,6 +67,8 @@ install: all ## Install under PREFIX, honouring DESTDIR.
 	install -m755 $(addprefix $(BUILD)/,$(LIB)) $(DESTDIR)$(LIBDIR)/
 	install -d $(DESTDIR)$(DATADIR)
 	install -m644 $(addprefix $(BUILD)/,$(DATA)) $(DESTDIR)$(DATADIR)/
+	install -d $(DESTDIR)$(DATADIR)/examples
+	install -m644 $(EXAMPLES) $(DESTDIR)$(DATADIR)/examples/
 	install -Dm644 etc/session-gpd.conf $(DESTDIR)$(SYSCONFDIR)/session-gpd.conf
 	install -Dm644 $(BUILD)/$(MAN) $(DESTDIR)$(MANDIR)/man1/session-gpd.1
 
