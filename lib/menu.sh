@@ -15,6 +15,8 @@
 #            connects to one in a persistent session: the client runs ssh in
 #            the session of the destination of a dedicated tmux server
 #            (tmux -L ssh), then comes back to its session here.
+#            Another host goes through a form (address, user, "Permanent"
+#            adds it to ~/.ssh/config).
 # Logout only detaches the foot client: tmux, then foot and cage exit and the
 # login shell logs out, while the tmux sessions keep running. Shut down runs in
 # place of the client (detach-client -E) so that it belongs to the active local
@@ -22,6 +24,7 @@
 # An item whose program is not installed is shown disabled.
 client=$1
 self='@LIBDIR@/menu.sh'
+form='@LIBDIR@/form.sh'
 # OPENVPN_CLIENT_DIR is /etc/openvpn/client, for tests.
 vpn_dir=${OPENVPN_CLIENT_DIR:-/etc/openvpn/client}
 # Configuration of the dedicated tmux server of the SSH connections, optional.
@@ -43,6 +46,12 @@ popup_program() {
 }
 # Top right, like the applications menu, for it and its submenus.
 top_menu() { tmux display-menu -c "$client" -x R -y 0 -T "#[align=centre] $1 " -- "${@:2}"; }
+# popup <width> <height> <title> <action> [arg]: runs "menu.sh <client>
+# <action> [arg]" in a popup (forms).
+popup() {
+  printf 'display-popup -E -w %d -h %d -T "#[align=centre] %s " "%s %q %s %s"' \
+    "$1" "$2" "$3" "$self" "$client" "$4" "${5:-}"
+}
 
 # SSH. Host names of ~/.ssh/config (no patterns; only plain names, as they go
 # into tmux and shell commands).
@@ -239,7 +248,39 @@ case $2 in
       items+=($'\U000f08c0'"  $h  #[fg=#586e75]$dest$state" "$k" "$(action ssh-connect "$h")")
     done < <(ssh_hosts)
     (( ${#items[@]} )) || items=($'-\U000f08c0  No host in ~/.ssh/config' '' '')
+    # Then a form for a host not listed.
+    items+=('' $'\U000f0415  Other host...' o "$(popup 46 13 "Remote SSH" remote-ssh-form)")
     top_menu "Remote SSH" "${items[@]}"
+    ;;
+  remote-ssh-form)
+    exec "$form" "$client" remote-ssh-connect Address= User= +Permanent=0
+    ;;
+  remote-ssh-connect)
+    addr=$3 user=$4 permanent=$5
+    if [[ ! $addr =~ ^[A-Za-z0-9_.:-]+$ ]]; then flash "Remote SSH: invalid address ${addr:-(empty)}"; exit; fi
+    if [[ ! $user =~ ^[A-Za-z0-9_.-]*$ ]]; then flash "Remote SSH: invalid user $user"; exit; fi
+    dest=${user:+$user@}$addr
+    if [[ $permanent == 1 ]]; then
+      # The address becomes the Host name, in the style of the file.
+      if ssh_hosts | grep -qxF -- "$addr"; then
+        flash "Remote SSH: $addr already in ~/.ssh/config, not added" 5
+      else
+        f=~/.ssh/config
+        [[ -d ~/.ssh ]] || mkdir -m 700 ~/.ssh
+        # One blank line before the block, whatever the file ends with.
+        sep=
+        if [[ -s $f ]]; then
+          [[ -n $(tail -c1 "$f") ]] && sep+=$'\n'
+          [[ -n $(tail -n1 "$f") ]] && sep+=$'\n'
+        fi
+        { printf %s "$sep"
+          printf 'Host %s\n    HostName %s\n' "$addr" "$addr"
+          [[ -n $user ]] && printf '    User %s\n' "$user"
+        } >> "$f"
+        dest=$addr
+      fi
+    fi
+    ssh_connect "$dest"
     ;;
   ssh-connect)
     ssh_connect "$3"
