@@ -162,10 +162,12 @@ In the session, these combinations work without the prefix:
 
 The status line shows the windows, then on the right the address of this
 machine when the terminal is connected to it over SSH, the date, the
-time, the volume and the host name.
+time, the volume, the battery and the host name.
 The volume is the one of the `Master` control, read with `amixer`; on the
 GPD Pocket sound card it is the one of the `DAC1` control, read with `mixer`
 when it is installed. It is absent without a mixer program.
+The battery shows its level, whether the charger is plugged in, and an
+alert below 20 %; it is absent on a machine without a battery.
 
 ## tmux-ssh
 
