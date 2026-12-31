@@ -196,6 +196,9 @@ Move the pane up or down.
 .BR Super+Home ", " Super+End
 Move the pane left or right.
 .TP
+.B Menu
+Open the session menu.
+.TP
 .BI Super+ key
 Any other key: the prefix followed by the key.
 The terminal holds one binding per key of the prefix table;
@@ -218,6 +221,14 @@ control, with
 when it is installed.
 It is absent without a mixer program.
 The battery is absent on a machine without one.
+.SH MENUS
+The session menu holds:
+.TP
+.B Logout
+Close the terminal, which ends the session; the tmux sessions keep running.
+.TP
+.B Shut down
+Power the machine off, after a confirmation.
 .SH TMUX-SSH
 Inside tmux,
 .B tmux-ssh
