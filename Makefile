@@ -20,6 +20,7 @@ LIB += lib/battery.sh
 LIB += lib/prompt.sh lib/prompt-bind.sh lib/prompt-done.sh
 LIB += lib/key-help.sh lib/key-help-bind.sh
 LIB += lib/foot-super-keys.sh
+LIB += lib/menu.sh
 # The configurations of foot and tmux, installed in DATADIR.
 DATA := share/foot.ini
 DATA += share/tmux.conf
