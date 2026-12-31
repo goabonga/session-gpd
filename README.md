@@ -28,6 +28,7 @@ honours `DESTDIR` and installs, under `$(PREFIX)` (default `/usr/local`):
 - `lib/session-gpd/`, the helpers the session runs;
 - `share/session-gpd/foot.ini` and `share/session-gpd/tmux.conf`, the
   configurations of the terminal and of tmux;
+- `share/session-gpd/examples/`, files to copy and adapt;
 - `share/man/man1/session-gpd.1`, the manual page;
 
 and `$(SYSCONFDIR)/session-gpd.conf` (default `/etc`), a commented
@@ -134,6 +135,10 @@ this in `~/.tmux.conf`:
 ```
 source-file /usr/share/session-gpd/tmux.conf
 ```
+
+`share/session-gpd/examples/tmux.conf` is an example of such a user file: it
+binds Alt+key combinations that type the accented letters and the symbols a
+US keyboard lacks.
 
 ## Tests
 
