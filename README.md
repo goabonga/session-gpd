@@ -169,6 +169,13 @@ through the commands run before (kept in
 word, `Ctrl+u` the line. `Enter` runs the command, `Esc`, `Ctrl+c` or
 `Ctrl+g` leave the prompt.
 
+### Key help
+
+`Ctrl+a /` then a key shows in the status line what that key does after
+the prefix, for a few seconds: its description, or its command when it has
+none. `Esc` leaves the help. A key that is not bound after the prefix says
+so, as it does when pressed after the prefix.
+
 ### Status line
 
 The status line shows the windows, then on the right the address of this
