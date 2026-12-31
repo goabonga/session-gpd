@@ -199,6 +199,12 @@ Move the pane left or right.
 .B Menu
 Open the session menu.
 .TP
+.BR Super " held alone"
+Open the applications menu.
+This needs
+.BR keyd (1)
+sending F13 on a long press on Super.
+.TP
 .BI Super+ key
 Any other key: the prefix followed by the key.
 The terminal holds one binding per key of the prefix table;
@@ -249,6 +255,16 @@ Close the terminal, which ends the session; the tmux sessions keep running.
 .TP
 .B Shut down
 Power the machine off, after a confirmation.
+.PP
+The applications menu holds:
+.TP
+.B Editor
+A new window running
+.B editor
+when such a command exists, else
+.BR $VISUAL ,
+else
+.BR $EDITOR .
 .SH TMUX-SSH
 Inside tmux,
 .B tmux-ssh
