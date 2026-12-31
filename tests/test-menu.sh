@@ -94,4 +94,39 @@ m wifi-disconnect
 check "a disconnection is asked to iwd" has "$LOG.busctl" "Disconnect $net"
 check "and reported" has "$LOG" "Disconnected from home"
 
+# VPN, with a stub systemctl: office is up, lab is down.
+stub systemctl 'echo "$*" >>"$LOG.systemctl"
+case "$1 $2" in
+  "is-active openvpn-client@office.service") echo active ;;
+  "is-active "*) echo inactive; exit 3 ;;
+  "start "* | "stop "*) exit "${SYSTEMCTL_STATUS:-0}" ;;
+esac'
+OPENVPN_CLIENT_DIR=$T/vpn
+export OPENVPN_CLIENT_DIR
+m vpn
+check "a directory that cannot be listed is reported" disabled "Cannot list $T/vpn"
+mkdir "$T/vpn"
+m vpn
+check "a directory without a VPN is reported" disabled "No VPN in $T/vpn"
+for f in office.conf lab.conf "bad name.conf" notes.txt; do : >"$T/vpn/$f"; done
+m network
+out=$(item VPN)
+check "the network menu names the VPN up" says office
+check "and opens the VPN menu" says "menu.sh client0 vpn"
+m vpn
+out=$(item office)
+check "a VPN up is marked" says "]up"
+check "choosing it toggles it" says "menu.sh client0 vpn-toggle office"
+out=$(item lab)
+check "a VPN down is marked" says "]down"
+check_not "a name that is not plain is left out" has "$LOG" "bad name"
+m vpn-toggle office
+check "a VPN up is stopped" has "$LOG.systemctl" "stop openvpn-client@office.service"
+check "and reported down" has "$LOG" "VPN office down"
+m vpn-toggle lab
+check "a VPN down is started" has "$LOG.systemctl" "start openvpn-client@lab.service"
+check "and reported up" has "$LOG" "VPN lab up"
+SYSTEMCTL_STATUS=1 m vpn-toggle lab
+check "a failed start is reported" has "$LOG" "VPN lab: start failed"
+
 finish
