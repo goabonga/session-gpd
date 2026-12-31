@@ -4,9 +4,11 @@
 PREFIX  ?= /usr/local
 BUILD   := build
 BINDIR  := $(PREFIX)/bin
+MANDIR  := $(PREFIX)/share/man
 
 BIN := bin/session-gpd
-BUILT := $(addprefix $(BUILD)/,$(BIN))
+MAN := doc/session-gpd.1
+BUILT := $(addprefix $(BUILD)/,$(BIN) $(MAN))
 # The tests run a staged installation whose prefix is the staging tree itself,
 # so that the installed files find each other there.
 TESTROOT := $(CURDIR)/$(BUILD)/test
@@ -27,6 +29,7 @@ test: ## Run the tests on a staged installation.
 install: all ## Install under PREFIX, honouring DESTDIR.
 	install -d $(DESTDIR)$(BINDIR)
 	install -m755 $(addprefix $(BUILD)/,$(BIN)) $(DESTDIR)$(BINDIR)/
+	install -Dm644 $(BUILD)/$(MAN) $(DESTDIR)$(MANDIR)/man1/session-gpd.1
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
