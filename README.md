@@ -63,3 +63,13 @@ make test
 The tests install the files in a staging tree under `build/` and run them
 there with stub programs in place of cage and foot: they need no display
 and leave the home directory alone.
+
+## Code quality
+
+```bash
+make format-check   # shell syntax and whitespace
+make lint           # shellcheck
+```
+
+`make format-check` only needs a shell; `make lint` needs
+[shellcheck](https://www.shellcheck.net/).
