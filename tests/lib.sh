@@ -83,6 +83,12 @@ check_eq() {
 # has <file> <fixed string>: a line of the file contains the string.
 has() { grep -qF -- "$2" "$1"; }
 
+# says <fixed string>, says_re <extended regex>: the last output, $out,
+# contains it.
+out=
+says() { printf '%s\n' "$out" | grep -qF -- "$1"; }
+says_re() { printf '%s\n' "$out" | grep -Eq -- "$1"; }
+
 # tmux_start [config]: starts a private tmux server (its own socket, a clean
 # environment) with one detached session. t runs a tmux command on it.
 tmux_start() {
