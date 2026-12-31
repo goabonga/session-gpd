@@ -265,6 +265,18 @@ when such a command exists, else
 .BR $VISUAL ,
 else
 .BR $EDITOR .
+.TP
+.B Remote
+Remote SSH lists the hosts of
+.IR ~/.ssh/config .
+Choosing one runs
+.BR ssh (1)
+in place of the session, in a tmux server dedicated to the SSH connections
+.RB ( "tmux \-L ssh" ,
+one session per host, configured by
+.I ~/.config/session-gpd/ssh.conf
+when it exists); when ssh ends or that session is detached, the session
+comes back and the connection stays open.
 .SH TMUX-SSH
 Inside tmux,
 .B tmux-ssh
@@ -281,6 +293,7 @@ The value of
 .B TERM
 given to the remote side by
 .B tmux-ssh
+and by Remote SSH
 (default:
 .BR xterm-256color ).
 .SH FILES
@@ -302,6 +315,9 @@ Packaged configuration of tmux.
 .TP
 .I ~/.config/session-gpd/tmux.conf
 Options and bindings of the user, read after it.
+.TP
+.I ~/.config/session-gpd/ssh.conf
+Configuration of the tmux server of the SSH connections.
 .TP
 .I @DATADIR@/examples/tmux.conf
 Example user file: Alt+key bindings typing accents and symbols.
