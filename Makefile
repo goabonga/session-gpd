@@ -7,14 +7,22 @@ BINDIR  := $(PREFIX)/bin
 
 BIN := bin/session-gpd
 BUILT := $(addprefix $(BUILD)/,$(BIN))
+# The tests run a staged installation whose prefix is the staging tree itself,
+# so that the installed files find each other there.
+TESTROOT := $(CURDIR)/$(BUILD)/test
+STAGE    := BUILD=$(BUILD)/stage PREFIX=$(TESTROOT)/usr
 
-.PHONY: all help clean install
+.PHONY: all help test clean install
 
 all: $(BUILT) ## Copy the files to install into build/ (default target).
 
 $(BUILD)/%: %
 	@mkdir -p $(@D)
 	cp $< $@
+
+test: ## Run the tests on a staged installation.
+	@$(MAKE) --no-print-directory $(STAGE) install >/dev/null
+	@for t in tests/test-*.sh; do sh $$t $(TESTROOT) || exit 1; done
 
 install: all ## Install under PREFIX, honouring DESTDIR.
 	install -d $(DESTDIR)$(BINDIR)
