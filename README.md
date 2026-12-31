@@ -7,8 +7,7 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
 - [cage](https://github.com/cage-kiosk/cage) and
   [foot](https://codeberg.org/dnkl/foot) at run time, and a POSIX shell;
 - `wlr-randr` to rotate the screen;
-- `make` to install; `make test` needs nothing more than a shell and the
-  usual text tools.
+- `make` to install; `make test` also needs `foot`.
 
 ## Installation
 
@@ -22,6 +21,8 @@ same `PREFIX` and `SYSCONFDIR` for `make` and `make install`. `make install`
 honours `DESTDIR` and installs, under `$(PREFIX)` (default `/usr/local`):
 
 - `bin/session-gpd`, the launcher;
+- `share/session-gpd/foot.ini`, the
+  configuration of the terminal;
 - `share/man/man1/session-gpd.1`, the manual page;
 
 and `$(SYSCONFDIR)/session-gpd.conf` (default `/etc`), a commented
@@ -80,6 +81,19 @@ clears the one of the system file.
 The files hold `KEY=value` lines; blank lines and lines starting with `#`
 are skipped, the value may be quoted. An unknown key or an invalid value is
 reported in the log and ignored.
+
+## Terminal
+
+foot is started with `--config`, on the packaged
+`share/session-gpd/foot.ini`: the foot configuration of the user and
+`/etc/xdg/foot/foot.ini` are not read. To change a setting, create
+`~/.config/session-gpd/foot.ini`: when it exists it replaces the packaged
+file. It can include it and override only what differs:
+
+```ini
+include=/usr/share/session-gpd/foot.ini
+font=monospace:size=12
+```
 
 ## Tests
 
