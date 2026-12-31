@@ -1,0 +1,58 @@
+.\" SPDX-License-Identifier: MIT
+.\" Copyright (c) 2026 Chris <goabonga@pm.me>
+.TH SESSION-GPD 1 2026-12-31 session-gpd "User Commands"
+.SH NAME
+session-gpd \- kiosk terminal session: cage running foot
+.SH SYNOPSIS
+.B session-gpd
+.RB [ \-\-help " | " \-\-version ]
+.SH DESCRIPTION
+.B session-gpd
+starts the
+.BR cage (1)
+compositor, which shows one program full screen: the
+.BR foot (1)
+terminal.
+It returns when the terminal is closed.
+Switching to another virtual terminal with Ctrl+Alt+Fn stays possible.
+What cage and foot print goes to the log file.
+.PP
+It is meant to be run by the login shell on a virtual terminal.
+A package cannot change a login shell: add this to
+.IR ~/.zprofile ,
+.I ~/.bash_profile
+or
+.IR ~/.profile :
+.PP
+.RS
+.nf
+if [ \-z "$WAYLAND_DISPLAY" ]; then
+  case $(tty) in
+    /dev/tty[0\-9]*)
+      session\-gpd && exit
+      echo \(aqsession\-gpd failed, see ~/.cache/session\-gpd.log\(aq >&2
+      ;;
+  esac
+fi
+.fi
+.RE
+.PP
+Leaving the session then logs out; if the session fails, the shell stays.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Print the usage and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.SH FILES
+.TP
+.I ~/.cache/session-gpd.log
+Log of the last session.
+.SH EXIT STATUS
+.B session-gpd
+exits with the status of cage, 127 when cage is not installed, and 2 on a
+usage error.
+.SH SEE ALSO
+.BR cage (1),
+.BR foot (1)
