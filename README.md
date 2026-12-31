@@ -156,6 +156,12 @@ In the session, these combinations work without the prefix:
 | `Super+PageUp`, `Super+PageDown` | move the pane up or down |
 | `Super+Home`, `Super+End` | move the pane left or right |
 
+### Status line
+
+The status line shows the windows, then on the right the address of this
+machine when the terminal is connected to it over SSH, the date, the
+time and the host name.
+
 ## tmux-ssh
 
 ```bash
