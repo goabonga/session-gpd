@@ -10,6 +10,7 @@
 #            by the user, through an ACL for instance).
 #            Bluetooth (package bluetooth-gpd, needs at least 60x12) and
 #            Mixer (package mixer-gpd) open in a popup.
+#            SSH submenu: the persistent connections of Remote SSH.
 #   apps:    long press on Super (keyd), top right.
 #            Remote submenu. Remote SSH lists the hosts of ~/.ssh/config and
 #            connects to one in a persistent session: the client runs ssh in
@@ -127,6 +128,7 @@ case $2 in
     items=()
     items+=($'\U000f0002  Network' n "$(submenu network)")
     items+=("$(off bluetooth)"$'\U000f00af  Bluetooth' b "$(popup_program bluetooth 72 20 Bluetooth)")
+    items+=($'\U000f08c0  SSH' h "$(submenu ssh)")
     items+=("$(off mixer)"$'\U000f057e  Mixer' m "$(popup_program mixer 80 22 Mixer)")
     items+=('')
     menu Session "${items[@]}" \
@@ -205,6 +207,20 @@ case $2 in
       items=("-No VPN in $vpn_dir" '' '')
     fi
     menu VPN "${items[@]}"
+    ;;
+  ssh)
+    # Sessions of the dedicated server (tmux -L ssh): attach one in place of
+    # the client, which comes back to this session afterwards.
+    back=$(tmux display -p -c "$client" '#{session_name}')
+    items=()
+    while IFS=' ' read -r name attached; do
+      [[ $name =~ ^[A-Za-z0-9_@-]+$ ]] || continue
+      if [[ $attached == 0 ]]; then state='#[fg=#586e75]detached'; else state='#[fg=#859900]attached'; fi
+      cmd="tmux -L ssh attach-session -d -t '$name'; exec tmux new-session -A -s '${back//\'/}'"
+      items+=($'\U000f08c0'"  $name  $state" '' "detach-client -E \"$cmd\"")
+    done < <(tmux -L ssh list-sessions -F '#{session_name} #{session_attached}' 2>/dev/null)
+    (( ${#items[@]} )) || items=($'-\U000f08c0  No SSH session' '' '')
+    menu SSH "${items[@]}"
     ;;
   vpn-toggle)
     n=$3 unit=openvpn-client@$3.service
