@@ -12,6 +12,8 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
   for its status line (the packaged terminal configuration names
   `MesloLGS Nerd Font Mono`);
 - OpenSSH for `tmux-ssh`;
+- optionally `mixer` ([mixer-gpd](https://github.com/goabonga/mixer-gpd)) or
+  `amixer` (alsa-utils), for the volume in the status line;
 - `make` to install; `make test` also needs `foot` and `tmux`.
 
 ## Installation
@@ -160,7 +162,10 @@ In the session, these combinations work without the prefix:
 
 The status line shows the windows, then on the right the address of this
 machine when the terminal is connected to it over SSH, the date, the
-time and the host name.
+time, the volume and the host name.
+The volume is the one of the `Master` control, read with `amixer`; on the
+GPD Pocket sound card it is the one of the `DAC1` control, read with `mixer`
+when it is installed. It is absent without a mixer program.
 
 ## tmux-ssh
 
