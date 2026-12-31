@@ -39,7 +39,7 @@ TEXTS   := $(MAN) etc/session-gpd.conf $(DATA) $(EXAMPLES)
 TESTROOT := $(CURDIR)/$(BUILD)/test
 STAGE    := BUILD=$(BUILD)/stage PREFIX=$(TESTROOT)/usr SYSCONFDIR=$(TESTROOT)/etc
 
-.PHONY: all help test format-check lint super-keys clean install
+.PHONY: all help test format-check lint super-keys clean install uninstall
 
 all: $(BUILT) ## Write the installation paths into the files, in build/ (default target).
 
@@ -85,6 +85,15 @@ install: all ## Install under PREFIX, honouring DESTDIR.
 	install -m644 $(EXAMPLES) $(DESTDIR)$(DATADIR)/examples/
 	install -Dm644 etc/session-gpd.conf $(DESTDIR)$(SYSCONFDIR)/session-gpd.conf
 	install -Dm644 $(BUILD)/$(MAN) $(DESTDIR)$(MANDIR)/man1/session-gpd.1
+
+uninstall: ## Remove the installed files, session-gpd.conf included.
+	rm -f $(addprefix $(DESTDIR)$(BINDIR)/,$(notdir $(BIN)))
+	rm -f $(addprefix $(DESTDIR)$(LIBDIR)/,$(notdir $(LIB)))
+	rm -f $(addprefix $(DESTDIR)$(DATADIR)/,$(notdir $(DATA)))
+	rm -f $(addprefix $(DESTDIR)$(DATADIR)/examples/,$(notdir $(EXAMPLES)))
+	rm -f $(DESTDIR)$(SYSCONFDIR)/session-gpd.conf
+	rm -f $(DESTDIR)$(MANDIR)/man1/session-gpd.1
+	-rmdir $(DESTDIR)$(DATADIR)/examples $(DESTDIR)$(DATADIR) $(DESTDIR)$(LIBDIR) 2>/dev/null
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
