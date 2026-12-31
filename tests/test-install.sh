@@ -7,12 +7,16 @@
 . "$(dirname "$0")/lib.sh"
 PATH=$PATH:$REAL_PATH
 stage=$T/stage
-make --no-print-directory install BUILD="$T/build" DESTDIR="$stage" PREFIX=/usr >/dev/null
+make --no-print-directory install BUILD="$T/build" DESTDIR="$stage" PREFIX=/usr SYSCONFDIR=/etc >/dev/null
 check_eq "make install succeeds" 0 $?
 
 check "the launcher is executable" test -x "$stage/usr/bin/session-gpd"
 page=$stage/usr/share/man/man1/session-gpd.1
 check "the manual page has its title" grep -q '^\.TH SESSION-GPD 1 ' "$page"
 check "the manual page has a NAME section" grep -q '^\.SH NAME' "$page"
+check "the configuration file is installed" test -f "$stage/etc/session-gpd.conf"
+check_not "the shipped configuration sets no key" grep -q '^[^#]' "$stage/etc/session-gpd.conf"
+check "the launcher reads /etc" has "$stage/usr/bin/session-gpd" "sysconfdir='/etc'"
+check_not "no placeholder is left" grep -rqE '@[A-Z]+DIR@' "$stage"
 
 finish
