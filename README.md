@@ -305,3 +305,7 @@ make lint           # shellcheck
 
 `make format-check` only needs a shell; `make lint` needs
 [shellcheck](https://www.shellcheck.net/).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
