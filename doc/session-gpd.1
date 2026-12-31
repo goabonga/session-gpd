@@ -224,6 +224,13 @@ The battery is absent on a machine without one.
 .SH MENUS
 The session menu holds:
 .TP
+.B Network
+The Wi-Fi menu.
+Wi-Fi lists the networks in range through
+.BR iwd (8):
+choosing the connected one disconnects from it, choosing a network already
+used connects to it; a network never used cannot be chosen.
+.TP
 .B Logout
 Close the terminal, which ends the session; the tmux sessions keep running.
 .TP
