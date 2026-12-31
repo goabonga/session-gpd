@@ -5,6 +5,8 @@
 # Checks that the Super+key block of the packaged foot.ini is the one
 # foot-super-keys.sh generates from the prefix table of the packaged
 # tmux.conf, loaded in a private tmux server.
+# With --update as second argument, rewrites the block of share/foot.ini
+# instead (make super-keys).
 # shellcheck source=tests/lib.sh
 . "$(dirname "$0")/lib.sh"
 ini=$datadir/foot.ini
@@ -15,6 +17,11 @@ generate() { t run-shell "$libdir/foot-super-keys.sh $1"; }
 
 cp "$ini" "$T/foot.ini"
 generate "$T/foot.ini"
+if [ "${2-}" = --update ]; then
+  cp "$T/foot.ini" "$(dirname "$0")/../share/foot.ini"
+  echo "share/foot.ini: Super+key block regenerated"
+  exit 0
+fi
 check "the packaged block matches the prefix table (else: make super-keys)" cmp -s "$T/foot.ini" "$ini"
 check "c is sent as C-a c" grep -q '^\\x01\\x63=Mod4+c ' "$ini"
 check "an uppercase key takes Shift" grep -q '^\\x01\\x44=Mod4+Shift+d ' "$ini"

@@ -36,7 +36,7 @@ TEXTS   := $(MAN) etc/session-gpd.conf $(DATA) $(EXAMPLES)
 TESTROOT := $(CURDIR)/$(BUILD)/test
 STAGE    := BUILD=$(BUILD)/stage PREFIX=$(TESTROOT)/usr SYSCONFDIR=$(TESTROOT)/etc
 
-.PHONY: all help test format-check lint clean install
+.PHONY: all help test format-check lint super-keys clean install
 
 all: $(BUILT) ## Write the installation paths into the files, in build/ (default target).
 
@@ -66,6 +66,10 @@ format-check: ## Check the syntax and the whitespace of the scripts without modi
 lint: ## Analyse the scripts with shellcheck.
 	$(SHELLCHECK) -x $(SCRIPTS)
 	$(SHELLCHECK) -x -e SC2016 $(TESTS)
+
+super-keys: ## Regenerate the Super+key block of share/foot.ini from share/tmux.conf.
+	@$(MAKE) --no-print-directory $(STAGE) install >/dev/null
+	sh tests/test-super-keys.sh $(TESTROOT) --update
 
 install: all ## Install under PREFIX, honouring DESTDIR.
 	install -d $(DESTDIR)$(BINDIR)
