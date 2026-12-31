@@ -2,7 +2,7 @@
 .\" Copyright (c) 2026 Chris <goabonga@pm.me>
 .TH SESSION-GPD 1 2026-12-31 session-gpd "User Commands"
 .SH NAME
-session-gpd \- kiosk terminal session: cage running foot
+session-gpd \- kiosk terminal session: cage running foot and tmux
 .SH SYNOPSIS
 .B session-gpd
 .RB [ \-\-help " | " \-\-version ]
@@ -12,7 +12,8 @@ starts the
 .BR cage (1)
 compositor, which shows one program full screen: the
 .BR foot (1)
-terminal.
+terminal, which runs
+.BR tmux (1).
 It returns when the terminal is closed.
 Switching to another virtual terminal with Ctrl+Alt+Fn stays possible.
 What cage and foot print goes to the log file.
@@ -92,6 +93,53 @@ When
 exists, it replaces the packaged file; it can start with an
 .B include=
 of the packaged file and override only what differs.
+.SS tmux
+When tmux is installed, the terminal runs it: the most recent session is
+attached, else a session named
+.B main
+is created with the packaged
+.IR tmux.conf .
+The sessions outlive the terminal.
+Without tmux, the terminal runs the shell.
+The packaged file reads
+.I ~/.config/session-gpd/tmux.conf
+when it exists: the options and the bindings of the user.
+A tmux server started outside the session does not read the packaged file,
+unless
+.I ~/.tmux.conf
+holds a
+.B source-file
+of it.
+.SH KEYS
+The prefix of tmux is
+.BR Ctrl+a .
+After the prefix:
+.TP
+.B Ctrl+a
+Send the prefix to the program.
+.TP
+.B r
+Reload the configuration.
+.TP
+.B c
+New window, in the directory of the pane.
+.TP
+.BR | ", " \-
+Split, the new pane on the right or below.
+.TP
+.BR Left ", " Right
+Previous or next window.
+.TP
+.BR Shift+Left ", " Shift+Right
+Move the window left or right.
+.TP
+.BR Ctrl+arrow ", " h ", " j ", " k ", " l
+Select the pane in that direction.
+.TP
+.B Ctrl+Shift+arrow
+Move the pane in that direction.
+.PP
+The other keys of tmux keep their default bindings.
 .SH FILES
 .TP
 .I @SYSCONFDIR@/session-gpd.conf
@@ -106,6 +154,12 @@ Packaged configuration of foot.
 .I ~/.config/session-gpd/foot.ini
 Replaces it when it exists.
 .TP
+.I @DATADIR@/tmux.conf
+Packaged configuration of tmux.
+.TP
+.I ~/.config/session-gpd/tmux.conf
+Options and bindings of the user, read after it.
+.TP
 .I ~/.cache/session-gpd.log
 Log of the last session.
 .SH EXIT STATUS
@@ -115,4 +169,5 @@ usage error.
 .SH SEE ALSO
 .BR cage (1),
 .BR foot (1),
+.BR tmux (1),
 .BR wlr-randr (1)
