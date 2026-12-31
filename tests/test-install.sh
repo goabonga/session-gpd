@@ -17,6 +17,8 @@ check "the manual page has a NAME section" grep -q '^\.SH NAME' "$page"
 check "the configuration file is installed" test -f "$stage/etc/session-gpd.conf"
 check_not "the shipped configuration sets no key" grep -q '^[^#]' "$stage/etc/session-gpd.conf"
 check "the launcher reads /etc" has "$stage/usr/bin/session-gpd" "sysconfdir='/etc'"
+check "foot.ini is installed" test -f "$stage/usr/share/session-gpd/foot.ini"
+check "the launcher reads /usr/share/session-gpd" has "$stage/usr/bin/session-gpd" "datadir='/usr/share/session-gpd'"
 check_not "no placeholder is left" grep -rqE '@[A-Z]+DIR@' "$stage"
 
 finish

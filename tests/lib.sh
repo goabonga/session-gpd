@@ -8,6 +8,7 @@
 # nothing reaches the user's files, session, network or power state.
 ROOT=${1:?usage: $0 <staged root>}
 bindir=$ROOT/usr/bin
+datadir=$ROOT/usr/share/session-gpd
 name=$(basename "$0" .sh)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
