@@ -6,6 +6,11 @@ session-gpd \- kiosk terminal session: cage running foot and tmux
 .SH SYNOPSIS
 .B session-gpd
 .RB [ \-\-help " | " \-\-version ]
+.br
+.B tmux-ssh
+.RI [ "ssh options" ]
+.I host
+.RI [ command ]
 .SH DESCRIPTION
 .B session-gpd
 starts the
@@ -163,6 +168,24 @@ Move the pane up or down.
 .TP
 .BR Super+Home ", " Super+End
 Move the pane left or right.
+.SH TMUX-SSH
+Inside tmux,
+.B tmux-ssh
+runs
+.BR ssh (1)
+in place of the tmux client instead of inside a pane, so that a tmux running
+on the remote host is not nested in the local one; when ssh ends, the local
+session is attached again.
+Outside tmux it is plain ssh.
+.SH ENVIRONMENT
+.TP
+.B TMUX_SSH_TERM
+The value of
+.B TERM
+given to the remote side by
+.B tmux-ssh
+(default:
+.BR xterm-256color ).
 .SH FILES
 .TP
 .I @SYSCONFDIR@/session-gpd.conf
