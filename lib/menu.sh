@@ -18,6 +18,14 @@
 #            (tmux -L ssh), then comes back to its session here.
 #            Another host goes through a form (address, user, "Permanent"
 #            adds it to ~/.ssh/config).
+#            Remote VNC lists the machines of ~/.config/remote-vnc/<name>.conf
+#            (REMOTE, REMOTE_PORT, REMOTE_DISPLAY), or another one through a
+#            form ("Permanent" saves it there). It runs remote-i3 (package
+#            remote-i3) in the background as the user unit remote-i3.service
+#            (no tmux pane or window; logs: journalctl --user -u remote-i3),
+#            with the host, port and display of the form; the rest comes from
+#            the package's configuration (/etc/remote-i3.conf, then
+#            ~/.config/remote-i3/config).
 # Logout only detaches the foot client: tmux, then foot and cage exit and the
 # login shell logs out, while the tmux sessions keep running. Shut down runs in
 # place of the client (detach-client -E) so that it belongs to the active local
@@ -30,6 +38,17 @@ form='@LIBDIR@/form.sh'
 vpn_dir=${OPENVPN_CLIENT_DIR:-/etc/openvpn/client}
 # Configuration of the dedicated tmux server of the SSH connections, optional.
 ssh_conf=~/.config/session-gpd/ssh.conf
+remote_last=~/.cache/remote-i3.form   # last host, port and display
+vnc_dir=~/.config/remote-vnc           # saved machines, <name>.conf
+# Host, port and display of the package's configuration, in the same order as
+# remote-i3 reads it.
+remote_conf() (
+  for f in /etc/remote-i3.conf "${XDG_CONFIG_HOME:-$HOME/.config}/remote-i3/config"; do
+    # shellcheck source=/dev/null
+    [[ -r $f ]] && source "$f" >/dev/null 2>&1
+  done
+  printf '%s\n' "${REMOTE:-}" "${REMOTE_PORT:-5901}" "${REMOTE_DISPLAY:-:1}"
+)
 
 have() { command -v "$1" >/dev/null 2>&1; }
 # off <program>: "-" (a disabled menu item) when the program is not installed.
@@ -53,6 +72,25 @@ popup() {
   printf 'display-popup -E -w %d -h %d -T "#[align=centre] %s " "%s %q %s %s"' \
     "$1" "$2" "$3" "$self" "$client" "$4" "${5:-}"
 }
+
+# Remote VNC. Saved machines: names of ~/.config/remote-vnc/<name>.conf (only
+# plain names, as they go into tmux commands).
+vnc_machines() {
+  local f n
+  for f in "$vnc_dir"/*.conf; do
+    [[ -e $f ]] || continue
+    n=${f##*/}; n=${n%.conf}
+    [[ $n =~ ^[A-Za-z0-9_.@-]+$ ]] && echo "$n"
+  done
+}
+# Host, port and display of a saved machine (same variables as remote-i3's
+# configuration).
+vnc_machine() (
+  REMOTE='' REMOTE_PORT=5901 REMOTE_DISPLAY=:1
+  # shellcheck source=/dev/null
+  source "$vnc_dir/$1.conf" >/dev/null 2>&1
+  printf '%s\n' "$REMOTE" "$REMOTE_PORT" "$REMOTE_DISPLAY"
+)
 
 # SSH. Host names of ~/.ssh/config (no patterns; only plain names, as they go
 # into tmux and shell commands).
@@ -246,8 +284,36 @@ case $2 in
     ;;
   remote)
     items=()
+    # Remote VNC: its machines, or stop it while it runs (one at a time).
+    case $(systemctl --user is-active remote-i3.service 2>/dev/null) in
+      active|activating)
+        items+=($'\U000f04db  Stop remote VNC' v "$(action remote-i3-stop)") ;;
+      *)
+        items+=("$(off remote-i3)"$'\U000f08b9  Remote VNC' v "$(submenu remote-vnc)") ;;
+    esac
     items+=("$(off ssh)"$'\U000f08c0  Remote SSH' s "$(submenu remote-ssh)")
     top_menu Remote "${items[@]}"
+    ;;
+  remote-vnc)
+    # Saved machines, then a form for another one. Popups: room for pinentry
+    # (SSH key passphrase) after the form.
+    items=()
+    i=0
+    while read -r n; do
+      i=$(( i + 1 ))
+      { read -r host; read -r port; read -r display; } < <(vnc_machine "$n")
+      k=; (( i < 10 )) && k=$i   # 1..9 as shortcuts
+      items+=($'\U000f08b9'"  $n  #[fg=#586e75]${host//#/##} $display" "$k" "$(popup 64 16 "Remote VNC" remote-vnc-saved "$n")")
+    done < <(vnc_machines)
+    (( ${#items[@]} )) || items=($'-\U000f08b9  No machine in ~/.config/remote-vnc' '' '')
+    top_menu "Remote VNC" "${items[@]}" \
+      '' \
+      $'\U000f0415  Other machine...' o "$(popup 64 18 "Remote VNC" remote-i3-form)"
+    ;;
+  remote-vnc-saved)
+    [[ $3 =~ ^[A-Za-z0-9_.@-]+$ && -r $vnc_dir/$3.conf ]] || { flash "Remote VNC: no machine $3"; exit; }
+    { read -r host; read -r port; read -r display; } < <(vnc_machine "$3")
+    exec "$self" "$client" remote-i3-start "$host" "$port" "$display"
     ;;
   remote-ssh)
     # Hosts of ~/.ssh/config, with the user and address ssh resolves for them
@@ -300,5 +366,75 @@ case $2 in
     ;;
   ssh-connect)
     ssh_connect "$3"
+    ;;
+  remote-i3-form)
+    # Last values of the form, else the package's configuration.
+    host='' port='' display=''
+    [[ -r $remote_last ]] && { read -r host; read -r port; read -r display; } < "$remote_last"
+    { read -r c_host; read -r c_port; read -r c_display; } < <(remote_conf)
+    exec "$form" "$client" remote-i3-start \
+      "Host=${host:-$c_host}" "Port=${port:-$c_port}" "Display=${display:-$c_display}" +Permanent=0
+    ;;
+  remote-i3-start)
+    host=$3 port=$4 display=$5 permanent=${6:-0}
+    if [[ ! $host =~ ^([A-Za-z0-9_.-]+@)?[A-Za-z0-9_.:-]+$ ]]; then flash "Remote VNC: invalid host $host"; exit; fi
+    if [[ ! $port =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then flash "Remote VNC: invalid port $port"; exit; fi
+    if [[ ! $display =~ ^:[0-9]+$ ]]; then flash "Remote VNC: display must look like :1"; exit; fi
+    mkdir -p "${remote_last%/*}"
+    printf '%s\n' "$host" "$port" "$display" > "$remote_last"
+    # Still in the popup: unlock the SSH key here, gpg-agent's pinentry on the
+    # popup's terminal (curses: no display variables), then close the popup and
+    # connect in the background.
+    printf '\e[2J\e[H\n  Connecting to %s...\n' "$host"
+    # Permanent: saved as ~/.config/remote-vnc/<address>.conf (without the
+    # user), never over an existing one.
+    if [[ $permanent == 1 ]]; then
+      n=${host#*@}; n=${n//[^A-Za-z0-9_.@-]/_}
+      if [[ -e $vnc_dir/$n.conf ]]; then
+        printf '\n  %s already saved (%s), not changed.\n' "$n" "$vnc_dir/$n.conf"
+      else
+        mkdir -p "$vnc_dir"
+        printf '# Remote VNC machine (menu.sh), same variables as remote-i3.\nREMOTE=%s\nREMOTE_PORT=%s\nREMOTE_DISPLAY=%s\n' \
+          "$host" "$port" "$display" > "$vnc_dir/$n.conf"
+      fi
+    fi
+    # The session's environment unsets SSH_AUTH_SOCK: same agent as remote-i3.
+    export SSH_AUTH_SOCK=${SSH_AUTH_SOCK:-$(gpgconf --list-dirs agent-ssh-socket 2>/dev/null)}
+    env -u DISPLAY -u WAYLAND_DISPLAY XDG_SESSION_TYPE=tty GPG_TTY="$(tty)" TERM="$TERM" \
+      gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
+    if ! err=$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" true 2>&1 >/dev/null); then
+      err=$(printf '%s\n' "$err" | grep -v '^sign_and_send_pubkey' | tail -1)
+      flash "Remote VNC: SSH to $host failed${err:+: $err}" 10
+      exit
+    fi
+    tmux run-shell -b "$(printf '%q ' "$self" "$client" remote-i3-run "$host" "$port" "$display")"
+    ;;
+  remote-i3-run)
+    host=$3 port=$4 display=$5
+    remote_bin=$(command -v remote-i3) || { flash "Remote VNC: remote-i3 is not installed" 10; exit; }
+    # The tmux server may have been started from SSH: take the display and the
+    # agent from the client (foot under cage) instead.
+    env=()
+    pid=$(tmux display -p -c "$client" '#{client_pid}')
+    while IFS= read -r -d '' e; do
+      case $e in WAYLAND_DISPLAY=*|DISPLAY=*|XDG_RUNTIME_DIR=*|SSH_AUTH_SOCK=*) env+=(-E "$e") ;; esac
+    done < "/proc/$pid/environ"
+    if [[ ! " ${env[*]} " =~ " WAYLAND_DISPLAY=" ]]; then flash "Remote VNC: run it from the session"; exit; fi
+    [[ " ${env[*]} " =~ " SSH_AUTH_SOCK=" ]] || env+=(-E "SSH_AUTH_SOCK=/run/user/$UID/gnupg/S.gpg-agent.ssh")
+    flash $'\U000f08b9'"  Remote VNC: connecting to $host..."
+    # --wait: this job ends with the viewer, then reports how it ended. The
+    # form's values override the configuration; LOCAL_PORT, the screen
+    # rotation and the viewer options come from it.
+    if systemd-run --user --unit=remote-i3 --collect --quiet --wait \
+         "${env[@]}" -E "REMOTE=$host" -E "REMOTE_PORT=$port" \
+         -E "REMOTE_DISPLAY=$display" "$remote_bin" >/dev/null 2>&1; then
+      flash $'\U000f08b9'"  Remote VNC closed"
+    else
+      err=$(journalctl --user -u remote-i3 -n 30 -o cat --no-pager 2>/dev/null | grep -E 'Erreur|rror' | tail -1)
+      flash "Remote VNC failed${err:+: $err}" 10
+    fi
+    ;;
+  remote-i3-stop)
+    systemctl --user stop remote-i3.service && flash "Remote VNC stopped"
     ;;
 esac
