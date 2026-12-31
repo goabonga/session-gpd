@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Chris <goabonga@pm.me>
 #
-# Stages `make install` under DESTDIR and checks what it ships.
+# Stages `make install` under DESTDIR and checks what it ships, then that
+# `make uninstall` removes it.
 # shellcheck source=tests/lib.sh
 . "$(dirname "$0")/lib.sh"
 PATH=$PATH:$REAL_PATH
@@ -32,5 +33,11 @@ while read -r f; do
   check "$f is installed" test -x "$stage$f"
 done <"$T/helpers"
 check_not "no placeholder is left" grep -rqE '@[A-Z]+DIR@' "$stage"
+
+make --no-print-directory uninstall BUILD="$T/build" DESTDIR="$stage" PREFIX=/usr SYSCONFDIR=/etc >/dev/null 2>&1
+check_eq "make uninstall succeeds" 0 $?
+check_eq "nothing is left but directories" "" "$(find "$stage" ! -type d)"
+check_not "the directories of session-gpd are removed" test -e "$stage/usr/lib/session-gpd"
+check_not "its data directory too" test -e "$stage/usr/share/session-gpd"
 
 finish
