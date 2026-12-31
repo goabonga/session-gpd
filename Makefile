@@ -6,15 +6,19 @@ SYSCONFDIR ?= /etc
 SHELLCHECK ?= shellcheck
 BUILD   := build
 BINDIR  := $(PREFIX)/bin
+LIBDIR  := $(PREFIX)/lib/session-gpd
 DATADIR := $(PREFIX)/share/session-gpd
 MANDIR  := $(PREFIX)/share/man
 
 BIN := bin/session-gpd
-# The configurations of foot, installed in DATADIR.
+# The helpers the session runs, installed in LIBDIR.
+LIB := lib/tmux-session
+# The configurations of foot and tmux, installed in DATADIR.
 DATA := share/foot.ini
+DATA += share/tmux.conf
 MAN := doc/session-gpd.1
-BUILT := $(addprefix $(BUILD)/,$(BIN) $(DATA) $(MAN))
-SCRIPTS := $(BIN) $(wildcard scripts/*.sh)
+BUILT := $(addprefix $(BUILD)/,$(BIN) $(LIB) $(DATA) $(MAN))
+SCRIPTS := $(BIN) $(LIB) $(wildcard scripts/*.sh)
 TESTS   := $(wildcard tests/*.sh)
 # What format-check reads besides the scripts.
 TEXTS   := $(MAN) etc/session-gpd.conf $(DATA)
@@ -29,7 +33,7 @@ all: $(BUILT) ## Write the installation paths into the files, in build/ (default
 
 # The installed files find each other through the installation paths written
 # into them: they are rebuilt when a path changes.
-PATHS := $(DATADIR) $(SYSCONFDIR)
+PATHS := $(LIBDIR) $(DATADIR) $(SYSCONFDIR)
 $(BUILD)/paths: FORCE
 	@mkdir -p $(BUILD)
 	@echo '$(PATHS)' | cmp -s - $@ || echo '$(PATHS)' >$@
@@ -38,7 +42,7 @@ FORCE:
 
 $(BUILD)/%: % $(BUILD)/paths
 	@mkdir -p $(@D)
-	sed -e 's|@DATADIR@|$(DATADIR)|g' \
+	sed -e 's|@LIBDIR@|$(LIBDIR)|g' -e 's|@DATADIR@|$(DATADIR)|g' \
 		-e 's|@SYSCONFDIR@|$(SYSCONFDIR)|g' $< >$@
 	@if [ -x $< ]; then chmod +x $@; fi
 
@@ -57,6 +61,8 @@ lint: ## Analyse the scripts with shellcheck.
 install: all ## Install under PREFIX, honouring DESTDIR.
 	install -d $(DESTDIR)$(BINDIR)
 	install -m755 $(addprefix $(BUILD)/,$(BIN)) $(DESTDIR)$(BINDIR)/
+	install -d $(DESTDIR)$(LIBDIR)
+	install -m755 $(addprefix $(BUILD)/,$(LIB)) $(DESTDIR)$(LIBDIR)/
 	install -d $(DESTDIR)$(DATADIR)
 	install -m644 $(addprefix $(BUILD)/,$(DATA)) $(DESTDIR)$(DATADIR)/
 	install -Dm644 etc/session-gpd.conf $(DESTDIR)$(SYSCONFDIR)/session-gpd.conf

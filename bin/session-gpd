@@ -3,9 +3,10 @@
 # Copyright (c) 2026 Chris <goabonga@pm.me>
 #
 # Full-screen terminal session: cage (kiosk compositor, -s: Ctrl+Alt+Fn allowed)
-# runs foot.
+# runs foot, which runs tmux.
 # Log: ~/.cache/session-gpd.log
 SESSION_GPD_VERSION='0.0.0'
+libdir='@LIBDIR@'
 datadir='@DATADIR@'
 sysconfdir='@SYSCONFDIR@'
 
@@ -13,8 +14,9 @@ usage() {
   cat <<USAGE
 Usage: session-gpd [--help | --version]
 
-Start the terminal session: the cage compositor running the foot terminal.
-Run it from a login shell on a tty; it returns when the session ends.
+Start the terminal session: the cage compositor running the foot terminal,
+which runs tmux. Run it from a login shell on a tty; it returns when the
+session ends.
 USAGE
 }
 
@@ -103,10 +105,13 @@ mkdir -p "$HOME/.cache"
   if [ -r "$HOME/.config/session-gpd/foot.ini" ]; then
     foot_ini=$HOME/.config/session-gpd/foot.ini
   fi
+  # foot runs tmux, which re-attaches the most recent session at login, else
+  # creates "main".
   # shellcheck disable=SC2016
   cage -s -- sh -c '
     if [ -n "$1" ] && [ -n "$2" ]; then wlr-randr --output "$1" --transform "$2"; fi
-    exec foot --config="$3"' sh "$OUTPUT" "$TRANSFORM" "$foot_ini"
+    if command -v tmux >/dev/null; then exec foot --config="$3" "$4"; fi
+    exec foot --config="$3"' sh "$OUTPUT" "$TRANSFORM" "$foot_ini" "$libdir/tmux-session"
 } >"$HOME/.cache/session-gpd.log" 2>&1
 status=$?
 { printf '\033[2J\033[H' >/dev/tty; } 2>/dev/null

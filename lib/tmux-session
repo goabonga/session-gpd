@@ -1,0 +1,19 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Chris <goabonga@pm.me>
+#
+# tmux launcher for foot (session-gpd).
+# cage notices the end of foot through an inherited pipe: the tmux server,
+# which outlives the detachment, must not keep a copy of it (otherwise cage
+# never stops: black screen). So every inherited file descriptor beyond stdin,
+# stdout and stderr is closed.
+for fd in "/proc/$$/fd"/*; do
+  fd=${fd##*/}
+  [[ $fd -gt 2 && $fd -ne 255 ]] && eval "exec $fd>&-" 2>/dev/null
+done
+# Re-attach the most recent session when there is one, else create "main" with
+# the packaged configuration.
+if tmux has-session 2>/dev/null; then
+  exec tmux attach-session
+fi
+exec tmux -f '@DATADIR@/tmux.conf' new-session -s main
