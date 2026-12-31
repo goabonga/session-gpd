@@ -158,6 +158,17 @@ In the session, these combinations work without the prefix:
 | `Super+PageUp`, `Super+PageDown` | move the pane up or down |
 | `Super+Home`, `Super+End` | move the pane left or right |
 
+Every other `Super+key` is the prefix followed by the key: `Super+c` is
+`Ctrl+a c`, `Super+Shift+d` is `Ctrl+a D`. The terminal holds one binding
+per key of the prefix table of tmux. After adding prefix bindings in the
+user file, regenerate them from inside the session, in a copy of the
+packaged foot.ini, then log in again:
+
+```bash
+cp /usr/share/session-gpd/foot.ini ~/.config/session-gpd/foot.ini
+/usr/lib/session-gpd/foot-super-keys.sh
+```
+
 ### Command prompt
 
 `Ctrl+a :` opens a command prompt in the status line. While typing, the
