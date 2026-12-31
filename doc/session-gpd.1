@@ -225,11 +225,16 @@ The battery is absent on a machine without one.
 The session menu holds:
 .TP
 .B Network
-The Wi-Fi menu.
+The Wi-Fi and VPN menus.
 Wi-Fi lists the networks in range through
 .BR iwd (8):
 choosing the connected one disconnects from it, choosing a network already
 used connects to it; a network never used cannot be chosen.
+VPN lists the OpenVPN clients, one per
+.IR /etc/openvpn/client/ name .conf ,
+and starts or stops the unit
+.BI openvpn-client@ name
+of the chosen one.
 .TP
 .B Logout
 Close the terminal, which ends the session; the tmux sessions keep running.
