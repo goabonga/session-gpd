@@ -19,6 +19,8 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
 - optionally `bluetooth`
   ([bluetooth-gpd](https://github.com/goabonga/bluetooth-gpd)) and `mixer`
   (mixer-gpd), for their items of the session menu;
+- optionally [keyd](https://github.com/rvaiya/keyd), for the long press on
+  Super;
 - `make` to install; `make test` also needs `foot` and `tmux`.
 
 ## Installation
@@ -245,6 +247,18 @@ inside a pane, so that a tmux running on the remote host is not nested in
 the local one; when ssh ends, the local session is attached again. Outside
 tmux it is plain ssh. The remote side gets `TERM=xterm-256color`, or the
 value of `TMUX_SSH_TERM`.
+
+## keyd
+
+The applications menu opens on a long press on `Super`, which needs
+[keyd](https://github.com/rvaiya/keyd): held alone for half a second,
+`Super` sends F13, and it stays a modifier otherwise. Install the example
+as the keyd configuration, or merge it into yours:
+
+```bash
+sudo install -Dm644 /usr/share/session-gpd/examples/keyd.conf /etc/keyd/default.conf
+sudo systemctl enable --now keyd
+```
 
 ## Tests
 
