@@ -296,6 +296,17 @@ toggles a checkbox,
 goes to the next field or presses the button and
 .B Esc
 cancels.
+Remote VNC starts the
+.B remote-i3
+viewer on a machine saved in
+.IR ~/.config/remote-vnc/ name .conf
+.RB ( REMOTE ,
+.BR REMOTE_PORT ,
+.BR REMOTE_DISPLAY ),
+or on another one through a form.
+The viewer runs in the background as the user unit
+.BR remote-i3 ;
+while it runs, the menu offers to stop it.
 .SH TMUX-SSH
 Inside tmux,
 .B tmux-ssh
