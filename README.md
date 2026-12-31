@@ -16,6 +16,9 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
   `amixer` (alsa-utils), for the volume in the status line;
 - optionally `iwd`, for the Wi-Fi menu;
 - optionally `openvpn`, for the VPN menu;
+- optionally `bluetooth`
+  ([bluetooth-gpd](https://github.com/goabonga/bluetooth-gpd)) and `mixer`
+  (mixer-gpd), for their items of the session menu;
 - `make` to install; `make test` also needs `foot` and `tmux`.
 
 ## Installation
@@ -206,9 +209,13 @@ alert below 20 %; it is absent on a machine without a battery.
 The `Menu` key opens the session menu:
 
 - **Network** opens the Wi-Fi and VPN menus;
+- **Bluetooth** and **Mixer** open `bluetooth` (bluetooth-gpd) and `mixer`
+  (mixer-gpd) in a popup;
 - **Logout** closes the terminal, which ends the session and logs out; the
   tmux sessions keep running;
 - **Shut down** powers the machine off, after a confirmation.
+
+An item whose program is not installed is disabled.
 
 **Wi-Fi** lists the networks in range, best signal first, through iwd:
 choosing the connected one disconnects from it, choosing a network already
