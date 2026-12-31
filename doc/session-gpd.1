@@ -81,6 +81,17 @@ The GPD Pocket needs
 .B OUTPUT=DSI-1
 and
 .BR TRANSFORM=270 .
+.SS Terminal
+foot is started with
+.B \-\-config
+on the packaged
+.IR foot.ini :
+the foot configuration of the user and the system one are not read.
+When
+.I ~/.config/session-gpd/foot.ini
+exists, it replaces the packaged file; it can start with an
+.B include=
+of the packaged file and override only what differs.
 .SH FILES
 .TP
 .I @SYSCONFDIR@/session-gpd.conf
@@ -88,6 +99,12 @@ System configuration.
 .TP
 .I ~/.config/session-gpd/session.conf
 User configuration.
+.TP
+.I @DATADIR@/foot.ini
+Packaged configuration of foot.
+.TP
+.I ~/.config/session-gpd/foot.ini
+Replaces it when it exists.
 .TP
 .I ~/.cache/session-gpd.log
 Log of the last session.
