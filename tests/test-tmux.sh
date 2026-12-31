@@ -15,6 +15,9 @@ check_eq "the configuration loads without a message" "" "$(t source-file "$conf"
 check_eq "the prefix is C-a" C-a "$(t show -gv prefix)"
 check "C-a r reloads the installed file" \
   sh -c "tmux -S '$SOCK' list-keys -T prefix r | grep -qF 'source-file $conf'"
+check_eq "the example user file loads without a message" "" \
+  "$(t source-file "$datadir/examples/tmux.conf" 2>&1)"
+check "the example binds Alt+e" sh -c "tmux -S '$SOCK' list-keys -T root M-e | grep -q send-keys"
 tmux_stop
 
 # Started the way tmux-session starts it, with a user file.
