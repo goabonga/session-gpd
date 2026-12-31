@@ -214,6 +214,8 @@ The `Menu` key opens the session menu:
 - **Network** opens the Wi-Fi and VPN menus;
 - **Bluetooth** and **Mixer** open `bluetooth` (bluetooth-gpd) and `mixer`
   (mixer-gpd) in a popup;
+- **SSH** lists the SSH connections left open by Remote SSH: choosing one
+  comes back to it;
 - **Logout** closes the terminal, which ends the session and logs out; the
   tmux sessions keep running;
 - **Shut down** powers the machine off, after a confirmation.
