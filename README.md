@@ -46,6 +46,8 @@ honours `DESTDIR` and installs, under `$(PREFIX)` (default `/usr/local`):
 and `$(SYSCONFDIR)/session-gpd.conf` (default `/etc`), a commented
 configuration that changes nothing.
 
+`make uninstall` removes these files, `session-gpd.conf` included.
+
 `make help` lists the targets and the options.
 
 ## Starting the session
