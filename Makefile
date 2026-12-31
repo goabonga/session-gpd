@@ -16,6 +16,7 @@ BIN += bin/tmux-ssh
 LIB := lib/tmux-session
 LIB += lib/status-right.sh lib/ssh-ip.sh
 LIB += lib/volume.sh
+LIB += lib/battery.sh
 # The configurations of foot and tmux, installed in DATADIR.
 DATA := share/foot.ini
 DATA += share/tmux.conf
