@@ -16,6 +16,7 @@ case " $* " in
   *" display -p "*session_name*) echo main ;;
   *" display -p "*client_pid*) echo "$CLIENT_PID" ;;
   *" -L ssh has-session "*) case $* in *=alpha) exit 0 ;; esac; exit 1 ;;
+  *" -L ssh list-sessions "*) cat "$SSH_SESSIONS" 2>/dev/null ;;
 esac'
 # m <menu|action> [arg...]: runs menu.sh for the client client0, with a fresh
 # record.
@@ -227,5 +228,23 @@ check "and connected by its name" has "$LOG" " sh '192.0.2.7'"
 m remote-ssh-connect 192.0.2.7 bob 1
 check "a host already there is not added again" has "$LOG" "192.0.2.7 already in ~/.ssh/config"
 check_eq "the configuration keeps one entry" 1 "$(grep -c '^Host 192.0.2.7$' "$HOME/.ssh/config")"
+
+# SSH sessions of the dedicated server.
+SSH_SESSIONS=$T/ssh-sessions
+export SSH_SESSIONS
+m session
+out=$(item SSH)
+check "the session menu opens the SSH sessions" says "menu.sh client0 ssh"
+m ssh
+check "without a session the menu says so" disabled "No SSH session"
+printf 'alpha 0\nbeta 1\nbad;name 0\n' >"$SSH_SESSIONS"
+m ssh
+out=$(item alpha)
+check "a detached session is marked" says "]detached"
+check "choosing it attaches it in place of the client" \
+  says "detach-client -E \"tmux -L ssh attach-session -d -t 'alpha'; exec tmux new-session -A -s 'main'\""
+out=$(item beta)
+check "an attached session is marked" says "]attached"
+check_not "a name that is not plain is left out" has "$LOG" "bad;name"
 
 finish
