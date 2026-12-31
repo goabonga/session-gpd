@@ -19,6 +19,7 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
 - optionally `bluetooth`
   ([bluetooth-gpd](https://github.com/goabonga/bluetooth-gpd)) and `mixer`
   (mixer-gpd), for their items of the session menu;
+- optionally `remote-i3`, for Remote VNC;
 - optionally [keyd](https://github.com/rvaiya/keyd), for the long press on
   Super;
 - `make` to install; `make test` also needs `foot` and `tmux`.
@@ -237,7 +238,7 @@ A long press on `Super` opens the applications menu:
 
 - **Editor** opens a new window running `editor` when such a command
   exists, else `$VISUAL`, else `$EDITOR`;
-- **Remote** offers **Remote SSH**.
+- **Remote** offers **Remote SSH** and **Remote VNC**.
 
 **Remote SSH** lists the hosts of `~/.ssh/config` with the user and the
 address ssh resolves for them. Choosing one runs ssh in place of the
@@ -250,6 +251,13 @@ that server.
 checkbox adds the host to `~/.ssh/config`. In a form, `Tab`, `Down` and
 `Up` move between the fields and the buttons, `Space` toggles a checkbox,
 `Enter` goes to the next field or presses the button, `Esc` cancels.
+
+**Remote VNC** starts the `remote-i3` viewer on a machine saved in
+`~/.config/remote-vnc/<name>.conf` (`REMOTE`, `REMOTE_PORT`,
+`REMOTE_DISPLAY`), or on another one through a form whose **Permanent**
+checkbox saves it there. The SSH access to the machine is checked first,
+then the viewer runs in the background as the user unit `remote-i3`; while
+it runs, the menu offers to stop it.
 
 ## tmux-ssh
 
