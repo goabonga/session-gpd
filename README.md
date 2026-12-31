@@ -14,6 +14,7 @@ A kiosk terminal session for a small Linux machine: cage runs foot, which runs t
 - OpenSSH for `tmux-ssh`;
 - optionally `mixer` ([mixer-gpd](https://github.com/goabonga/mixer-gpd)) or
   `amixer` (alsa-utils), for the volume in the status line;
+- optionally `iwd`, for the Wi-Fi menu;
 - `make` to install; `make test` also needs `foot` and `tmux`.
 
 ## Installation
@@ -203,9 +204,16 @@ alert below 20 %; it is absent on a machine without a battery.
 
 The `Menu` key opens the session menu:
 
+- **Network** opens the Wi-Fi menu;
 - **Logout** closes the terminal, which ends the session and logs out; the
   tmux sessions keep running;
 - **Shut down** powers the machine off, after a confirmation.
+
+**Wi-Fi** lists the networks in range, best signal first, through iwd:
+choosing the connected one disconnects from it, choosing a network already
+used connects to it. A network never used is listed but cannot be chosen:
+give its passphrase once with `iwctl`. The user must be allowed to talk to
+iwd (group `wheel` or `netdev`).
 
 ## tmux-ssh
 
