@@ -24,6 +24,8 @@ check "tmux-session is executable" test -x "$stage/usr/lib/session-gpd/tmux-sess
 check "the launcher finds its helpers" has "$stage/usr/bin/session-gpd" "libdir='/usr/lib/session-gpd'"
 check "the example user file is installed" test -f "$stage/usr/share/session-gpd/examples/tmux.conf"
 check "tmux-ssh is executable" test -x "$stage/usr/bin/tmux-ssh"
+check "the keyd example is installed" test -f "$stage/usr/share/session-gpd/examples/keyd.conf"
+check "the keyd example sends F13" has "$stage/usr/share/session-gpd/examples/keyd.conf" "macro(f13)"
 # Every helper the installed files name exists, and no path is left to fill.
 grep -rhoE '/usr/lib/session-gpd/[A-Za-z0-9._-]+' "$stage" | sort -u >"$T/helpers"
 while read -r f; do
