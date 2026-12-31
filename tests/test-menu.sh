@@ -143,4 +143,20 @@ check "found on the PATH" says "$T/stubs/bluetooth"
 out=$(item Mixer)
 check "the mixer too" says_re "display-popup -E -w 80 -h 22 .*$T/stubs/mixer"
 
+# Applications menu.
+m apps
+check "the applications menu is shown at the top" grep -qx 0 "$LOG"
+check "without an editor its item is disabled" disabled Editor
+VISUAL='vi -e' m apps
+check "an editor with arguments is not used" disabled Editor
+stub myedit 'exit 0'
+VISUAL=myedit m apps
+out=$(item Editor)
+check "VISUAL names the editor" says_re "new-window .* -n editor myedit"
+stub editor 'exit 0'
+VISUAL=myedit m apps
+out=$(item Editor)
+check "the editor command comes first" says_re "new-window .* -n editor editor"
+check_not "and its item is enabled" disabled Editor
+
 finish
