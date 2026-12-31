@@ -16,6 +16,18 @@ printf 'include=%s\nfont=monospace:size=12\n' "$ini" >"$userini"
 check "a user file including the packaged one is valid" foot --check-config --config="$userini"
 rm "$userini"
 
+# Every private sequence foot sends is a tmux user key with the same number,
+# bound to an action.
+conf=$datadir/tmux.conf
+seqs=$(sed -n 's/^\\x1b\[\(90[0-9][0-9]\)~=.*/\1/p' "$ini")
+check "the window and pane sequences are there" test "$(echo "$seqs" | grep -c .)" -ge 14
+for seq in $seqs; do
+  n=$((1$seq - 19000))
+  check "the sequence $seq is the user key $n" \
+    grep -Eq "^set -s user-keys\[$n\] +\"\\\\e\[$seq~\"" "$conf"
+  check "the user key $n is bound" grep -Eq "^bind -n .* User$n " "$conf"
+done
+
 # The file the launcher gives to foot.
 LOG=$T/log
 export LOG
