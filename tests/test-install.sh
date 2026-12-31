@@ -19,6 +19,14 @@ check_not "the shipped configuration sets no key" grep -q '^[^#]' "$stage/etc/se
 check "the launcher reads /etc" has "$stage/usr/bin/session-gpd" "sysconfdir='/etc'"
 check "foot.ini is installed" test -f "$stage/usr/share/session-gpd/foot.ini"
 check "the launcher reads /usr/share/session-gpd" has "$stage/usr/bin/session-gpd" "datadir='/usr/share/session-gpd'"
+check "tmux.conf is installed" test -f "$stage/usr/share/session-gpd/tmux.conf"
+check "tmux-session is executable" test -x "$stage/usr/lib/session-gpd/tmux-session"
+check "the launcher finds its helpers" has "$stage/usr/bin/session-gpd" "libdir='/usr/lib/session-gpd'"
+# Every helper the installed files name exists, and no path is left to fill.
+grep -rhoE '/usr/lib/session-gpd/[A-Za-z0-9._-]+' "$stage" | sort -u >"$T/helpers"
+while read -r f; do
+  check "$f is installed" test -x "$stage$f"
+done <"$T/helpers"
 check_not "no placeholder is left" grep -rqE '@[A-Z]+DIR@' "$stage"
 
 finish

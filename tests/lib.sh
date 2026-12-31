@@ -8,10 +8,12 @@
 # nothing reaches the user's files, session, network or power state.
 ROOT=${1:?usage: $0 <staged root>}
 bindir=$ROOT/usr/bin
+libdir=$ROOT/usr/lib/session-gpd
 datadir=$ROOT/usr/share/session-gpd
 name=$(basename "$0" .sh)
 T=$(mktemp -d)
-trap 'rm -rf "$T"' EXIT
+SOCK=$T/tmux.sock
+trap 'tmux_stop; rm -rf "$T"' EXIT
 HOME=$T/home
 mkdir -p "$HOME" "$T/stubs" "$T/tools"
 export HOME
@@ -80,6 +82,18 @@ check_eq() {
 
 # has <file> <fixed string>: a line of the file contains the string.
 has() { grep -qF -- "$2" "$1"; }
+
+# tmux_start [config]: starts a private tmux server (its own socket, a clean
+# environment) with one detached session. t runs a tmux command on it.
+tmux_start() {
+  env -i HOME="$HOME" PATH="$PATH" TMUX_TMPDIR="$T" SHELL=/bin/sh TERM=xterm-256color LC_ALL=C.UTF-8 \
+    tmux -S "$SOCK" -f "${1:-/dev/null}" new-session -d -s test -x 200 -y 50
+}
+t() { tmux -S "$SOCK" "$@"; }
+tmux_stop() {
+  if [ -S "$SOCK" ]; then tmux -S "$SOCK" kill-server 2>/dev/null; fi
+  return 0
+}
 
 finish() {
   echo "$name: $ok passed, $failed failed"
