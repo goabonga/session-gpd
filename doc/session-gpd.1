@@ -45,7 +45,49 @@ Print the usage and exit.
 .TP
 .B \-\-version
 Print the version and exit.
+.SH CONFIGURATION
+The configuration is read from
+.IR @SYSCONFDIR@/session-gpd.conf ,
+then from
+.IR ~/.config/session-gpd/session.conf ,
+whose keys take precedence.
+The files hold
+.IB KEY = value
+lines; blank lines and lines starting with # are skipped, and the value may
+be quoted.
+An unknown key or an invalid value is reported in the log and ignored.
+.TP
+.B OUTPUT
+Name of the output to rotate, as
+.BR wlr-randr (1)
+lists it inside the session.
+.TP
+.B TRANSFORM
+Rotation of that output:
+.BR normal ,
+.BR 90 ,
+.BR 180 ,
+.BR 270 ,
+.BR flipped ,
+.BR flipped-90 ,
+.B flipped-180
+or
+.BR flipped-270 .
+.PP
+The screen is rotated when the session starts if both keys are set; nothing
+is rotated by default.
+An empty value in the user file clears the one of the system file.
+The GPD Pocket needs
+.B OUTPUT=DSI-1
+and
+.BR TRANSFORM=270 .
 .SH FILES
+.TP
+.I @SYSCONFDIR@/session-gpd.conf
+System configuration.
+.TP
+.I ~/.config/session-gpd/session.conf
+User configuration.
 .TP
 .I ~/.cache/session-gpd.log
 Log of the last session.
@@ -55,4 +97,5 @@ exits with the status of cage, 127 when cage is not installed, and 2 on a
 usage error.
 .SH SEE ALSO
 .BR cage (1),
-.BR foot (1)
+.BR foot (1),
+.BR wlr-randr (1)
