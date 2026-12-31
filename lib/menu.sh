@@ -10,6 +10,7 @@
 #            by the user, through an ACL for instance).
 #            Bluetooth (package bluetooth-gpd, needs at least 60x12) and
 #            Mixer (package mixer-gpd) open in a popup.
+#   apps:    long press on Super (keyd), top right.
 # Logout only detaches the foot client: tmux, then foot and cage exit and the
 # login shell logs out, while the tmux sessions keep running. Shut down runs in
 # place of the client (detach-client -E) so that it belongs to the active local
@@ -34,6 +35,8 @@ popup_program() {
   printf 'display-popup -E -w %d -h %d -T "#[align=centre] %s " %q' \
     "$2" "$3" "$4" "$(command -v "$1")"
 }
+# Top right, like the applications menu, for it and its submenus.
+top_menu() { tmux display-menu -c "$client" -x R -y 0 -T "#[align=centre] $1 " -- "${@:2}"; }
 # flash <message> [seconds]
 flash() {
   tmux set -g @flash "$1" \; refresh-client -S \; \
@@ -165,5 +168,15 @@ case $2 in
         if systemctl start "$unit"; then flash $'\U000f033e'"  VPN $n up"
         else flash "VPN $n: start failed (journalctl -u $unit)"; fi ;;
     esac
+    ;;
+  apps)
+    # Editor: the "editor" command when there is one, else $VISUAL, else
+    # $EDITOR (only plain commands, as they go into a tmux command).
+    editor=
+    for e in editor "${VISUAL:-}" "${EDITOR:-}"; do
+      [[ $e =~ ^[A-Za-z0-9_./+-]+$ ]] && have "$e" && { editor=$e; break; }
+    done
+    items=("$([[ -n $editor ]] || printf -- -)"$'\U000f03eb  Editor' e "new-window -c \"#{pane_current_path}\" -n editor $editor")
+    top_menu Applications "${items[@]}"
     ;;
 esac
