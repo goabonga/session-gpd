@@ -11,6 +11,10 @@
 #            Bluetooth (package bluetooth-gpd, needs at least 60x12) and
 #            Mixer (package mixer-gpd) open in a popup.
 #   apps:    long press on Super (keyd), top right.
+#            Remote submenu. Remote SSH lists the hosts of ~/.ssh/config and
+#            connects to one in a persistent session: the client runs ssh in
+#            the session of the destination of a dedicated tmux server
+#            (tmux -L ssh), then comes back to its session here.
 # Logout only detaches the foot client: tmux, then foot and cage exit and the
 # login shell logs out, while the tmux sessions keep running. Shut down runs in
 # place of the client (detach-client -E) so that it belongs to the active local
@@ -20,6 +24,8 @@ client=$1
 self='@LIBDIR@/menu.sh'
 # OPENVPN_CLIENT_DIR is /etc/openvpn/client, for tests.
 vpn_dir=${OPENVPN_CLIENT_DIR:-/etc/openvpn/client}
+# Configuration of the dedicated tmux server of the SSH connections, optional.
+ssh_conf=~/.config/session-gpd/ssh.conf
 
 have() { command -v "$1" >/dev/null 2>&1; }
 # off <program>: "-" (a disabled menu item) when the program is not installed.
@@ -37,6 +43,39 @@ popup_program() {
 }
 # Top right, like the applications menu, for it and its submenus.
 top_menu() { tmux display-menu -c "$client" -x R -y 0 -T "#[align=centre] $1 " -- "${@:2}"; }
+
+# SSH. Host names of ~/.ssh/config (no patterns; only plain names, as they go
+# into tmux and shell commands).
+ssh_hosts() {
+  awk 'tolower($1) == "host" { for (i = 2; i <= NF; i++) print $i }' ~/.ssh/config 2>/dev/null |
+    grep -E '^[A-Za-z0-9_.@:-]+$' | awk '!seen[$0]++'
+}
+# Session of a destination in the dedicated server.
+ssh_session() { echo "${1//[^A-Za-z0-9_@-]/_}"; }
+# Single-quoted for sh.
+sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
+# ssh_connect <destination>: the client runs ssh in the session of the
+# destination of the dedicated server (tmux -L ssh, configured by
+# ~/.config/session-gpd/ssh.conf when that file exists), created or
+# re-attached, then comes back to its session here.
+ssh_connect() {
+  local dest=$1 back sock here pane cmd conf=
+  back=$(tmux display -p -c "$client" '#{session_name}')
+  # The session's environment unsets SSH_AUTH_SOCK: gpg-agent's.
+  sock=${SSH_AUTH_SOCK:-$(gpgconf --list-dirs agent-ssh-socket 2>/dev/null)}
+  [[ -r $ssh_conf ]] && conf=" -f $(sq "$ssh_conf")"
+  # pinentry on the ssh pane, in text mode; a widely available terminfo; a
+  # failure kept visible.
+  # shellcheck disable=SC2016
+  here='env -u DISPLAY -u WAYLAND_DISPLAY XDG_SESSION_TYPE=tty GPG_TTY=$(tty) gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1'
+  pane="$here
+TERM=$(sq "${TMUX_SSH_TERM:-xterm-256color}") ssh \"\$@\"
+[ \$? -eq 255 ] && { printf '\\n[ssh] ssh failed (255), Enter to go back to tmux '; read _; }"
+  cmd="tmux -L ssh$conf new-session -A -D -s $(sq "$(ssh_session "$dest")") \\
+  ${sock:+-e SSH_AUTH_SOCK=$(sq "$sock") }-- sh -c $(sq "$pane") sh $(sq "$dest")
+exec tmux new-session -A -s $(sq "$back")"
+  tmux detach-client -t "$client" -E "$cmd"
+}
 # flash <message> [seconds]
 flash() {
   tmux set -g @flash "$1" \; refresh-client -S \; \
@@ -177,6 +216,32 @@ case $2 in
       [[ $e =~ ^[A-Za-z0-9_./+-]+$ ]] && have "$e" && { editor=$e; break; }
     done
     items=("$([[ -n $editor ]] || printf -- -)"$'\U000f03eb  Editor' e "new-window -c \"#{pane_current_path}\" -n editor $editor")
+    items+=($'\U000f048b  Remote' r "$(submenu remote)")
     top_menu Applications "${items[@]}"
+    ;;
+  remote)
+    items=()
+    items+=("$(off ssh)"$'\U000f08c0  Remote SSH' s "$(submenu remote-ssh)")
+    top_menu Remote "${items[@]}"
+    ;;
+  remote-ssh)
+    # Hosts of ~/.ssh/config, with the user and address ssh resolves for them
+    # (ssh -G) and whether the dedicated server already holds a session for
+    # them.
+    items=()
+    i=0
+    while read -r h; do
+      i=$(( i + 1 ))
+      dest=$(ssh -G "$h" 2>/dev/null </dev/null | awk '$1 == "user" { u = $2 } $1 == "hostname" { a = $2 } END { print u "@" a }')
+      state=
+      tmux -L ssh has-session -t "=$(ssh_session "$h")" 2>/dev/null && state='  #[fg=#859900]open'
+      k=; (( i < 10 )) && k=$i   # 1..9 as shortcuts
+      items+=($'\U000f08c0'"  $h  #[fg=#586e75]$dest$state" "$k" "$(action ssh-connect "$h")")
+    done < <(ssh_hosts)
+    (( ${#items[@]} )) || items=($'-\U000f08c0  No host in ~/.ssh/config' '' '')
+    top_menu "Remote SSH" "${items[@]}"
+    ;;
+  ssh-connect)
+    ssh_connect "$3"
     ;;
 esac
