@@ -1,5 +1,9 @@
 # session-gpd
 
+[![ci](https://github.com/goabonga/session-gpd/actions/workflows/ci.yml/badge.svg)](https://github.com/goabonga/session-gpd/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/goabonga/session-gpd)](https://github.com/goabonga/session-gpd/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A kiosk terminal session for a small Linux machine: cage runs foot, which runs tmux.
 
 ## Requirements
@@ -309,3 +313,7 @@ make lint           # shellcheck
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
