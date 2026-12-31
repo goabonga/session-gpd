@@ -19,7 +19,8 @@ sudo make install PREFIX=/usr
 `make` copies the files to install into `build/`. `make install` honours
 `DESTDIR` and installs, under `$(PREFIX)` (default `/usr/local`):
 
-- `bin/session-gpd`, the launcher.
+- `bin/session-gpd`, the launcher;
+- `share/man/man1/session-gpd.1`, the manual page.
 
 `make help` lists the targets and the options.
 
